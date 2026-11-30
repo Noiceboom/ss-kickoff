@@ -266,7 +266,7 @@ function notesBlock(parts) {
  * page notes: internal brief and exports only, never the client recap.
  */
 function callNoteGroups(ctx) {
-  const all = callNotes(ctx.state);
+  const all = callNotes(ctx.state).filter((n) => (n.kind || "note") === "note");
   if (!all.length) return [];
   const known = new Set(ctx.modules.map((m) => m.id));
   const order = ctx.modules.map((m) => m.id)
@@ -284,6 +284,29 @@ function stampOf(n) {
     when = isNaN(d) ? n.at : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   }
   return [n.by, when].filter(Boolean).join(" \u00b7 ");
+}
+
+/** Tasks typed in the Notes panel, oldest first, with their screen's name. */
+function callTasks(ctx, kind) {
+  const navOf = (id) => { const m = ctx.modules.find((x) => x.id === id); return m ? m.nav : id; };
+  return callNotes(ctx.state).filter((n) => n.kind === kind).map((n) => ({ ...n, nav: navOf(n.step) }));
+}
+
+function callTasksBlock(ctx) {
+  const lists = [["task-us", "Tasks for us"], ["task-client", "Tasks for the client"]]
+    .map(([k, label]) => [label, callTasks(ctx, k)]).filter(([, l]) => l.length);
+  if (!lists.length) return "";
+  return lists.map(function ([label, list]) {
+    return '<div class="card"><div class="mlabel">' + esc(label) + " (" + list.length + ")</div>" +
+      '<div style="font-size:14px;color:var(--muted);margin-top:5px">From the Notes panel. Kept out of the client recap.</div>' +
+      '<ol style="margin:14px 0 0;padding-left:22px">' +
+      list.map(function (n) {
+        const st = stampOf(n);
+        return '<li style="margin-top:8px;font-size:15px;line-height:1.55">' +
+          '<span style="white-space:pre-wrap">' + esc(n.text) + "</span>" +
+          '<div class="mono" style="font-size:11px;color:var(--faint)">' + esc(n.nav) + (st ? " \u00b7 " + esc(st) : "") + "</div></li>";
+      }).join("") + "</ol></div>";
+  }).join("");
 }
 
 function callNotesBlock(ctx) {
@@ -541,6 +564,8 @@ function model(ctx, parts) {
     open: openItems(ctx, parts),
     unknowns: unknownList(ctx),
     callNotes: callNoteGroups(ctx),
+    tasksUs: callTasks(ctx, "task-us"),
+    tasksClient: callTasks(ctx, "task-client"),
     sections,
   };
 }
@@ -585,7 +610,7 @@ function briefView(ctx, parts) {
 
   return guard + openBlock(M.open, "Open items") +
     (M.discovery ? unknownsBlock(ctx) : "") +
-    notesBlock(parts) + callNotesBlock(ctx) + priorities + detail;
+    callTasksBlock(ctx) + notesBlock(parts) + callNotesBlock(ctx) + priorities + detail;
 }
 
 /* ── tab: raw ─────────────────────────────────────────── */
@@ -698,6 +723,15 @@ function renderInternal(M, f) {
   if (noted.length) {
     add(f.h("Notes from the call"));
     for (const x of noted) { add(f.sub(x.nav + (x.skipped ? " (didn't cover)" : ""))); add(f.para(x.note)); }
+  }
+
+  for (const [label, list] of [["Tasks for us", M.tasksUs], ["Tasks for the client", M.tasksClient]]) {
+    if (!list.length) continue;
+    add(f.h(label));
+    for (const n of list) {
+      const st = stampOf(n);
+      add(f.item(n.text.replace(/\n+/g, " ") + " (" + n.nav + (st ? " \u00b7 " + st : "") + ")"));
+    }
   }
 
   if (M.callNotes.length) {

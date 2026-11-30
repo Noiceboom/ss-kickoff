@@ -359,6 +359,7 @@ export function importPayload(raw) {
       text: str(n.text).slice(0, 2000),
       by: str(n.by).slice(0, 60),
       at: str(n.at).slice(0, 40),
+      kind: ["task-us", "task-client"].indexOf(str(n.kind)) > -1 ? str(n.kind) : "note",
     }));
 
   const svc = services(raw, warn);

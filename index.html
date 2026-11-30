@@ -50,11 +50,16 @@
     <button class="nt-close" type="button" data-nt-close aria-label="Close notes">&times;</button>
   </div>
   <div class="nt-form">
+    <div class="nt-kind" role="group" aria-label="What is it?">
+      <button type="button" class="chip sm on" data-ntk="note" aria-pressed="true">Note</button>
+      <button type="button" class="chip sm" data-ntk="task-us" aria-pressed="false">Task for us</button>
+      <button type="button" class="chip sm" data-ntk="task-client" aria-pressed="false">Task for client</button>
+    </div>
     <textarea id="nt-text" rows="3" maxlength="2000" aria-label="New note"
-      placeholder="Quick note from the call. It's tagged with this screen. Never passwords or logins."></textarea>
+      placeholder="A note or a task from the call. It's tagged with this screen. Never passwords or logins."></textarea>
     <div class="nt-row">
       <input id="nt-name" type="text" maxlength="60" placeholder="Your name" aria-label="Your name" autocomplete="off">
-      <button class="btn sm" type="button" data-nt-add>Add note</button>
+      <button class="btn sm" type="button" data-nt-add id="nt-add">Add note</button>
     </div>
   </div>
   <div class="nt-bar">

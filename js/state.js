@@ -802,12 +802,15 @@ export function setNote(state, id, itemId, value) {
 // autosave per client, ride the share link, travel in the JSON export and
 // count as captured content — everything page notes already do.
 //
-// Each note: { id, step, text, by, at }. `step` is the module id of the
+// Each note: { id, step, text, by, at, kind }. `kind` says what it is:
+// a plain note, a task for us, or a task for the client (CALL_KINDS). `step` is the module id of the
 // screen it was written on; the label is resolved from the registry when
 // shown, so renaming a screen relabels its old notes instead of leaving
 // stale text in every saved session.
 
+export const CALL_KINDS = ["note", "task-us", "task-client"];
 const CALL_NOTE_MAX = 2000;
+function kindOf(v) { return CALL_KINDS.indexOf(v) > -1 ? v : "note"; }
 const CALL_NAME_MAX = 60;
 
 /** Keep only well-formed notes, trimmed to size. Anything else is dropped. */
@@ -825,6 +828,8 @@ function cleanCallNotes(list) {
       text: text,
       by: typeof n.by === "string" ? n.by.slice(0, CALL_NAME_MAX) : "",
       at: typeof n.at === "string" ? n.at.slice(0, 40) : "",
+      // notes saved before tasks existed are plain notes
+      kind: kindOf(n.kind),
     });
   }
   return out;
@@ -834,7 +839,7 @@ export function callNotes(state) { return Array.isArray(state.callNotes) ? state
 export function callNotesOn(state, moduleId) { return callNotes(state).filter((n) => n.step === moduleId); }
 export function hasCallNote(state, moduleId) { return callNotesOn(state, moduleId).length > 0; }
 
-export function addCallNote(state, step, text, by) {
+export function addCallNote(state, step, text, by, kind) {
   const t = String(text || "").trim();
   if (!t || !step) return null;
   if (!Array.isArray(state.callNotes)) state.callNotes = [];
@@ -844,6 +849,7 @@ export function addCallNote(state, step, text, by) {
     text: t.slice(0, CALL_NOTE_MAX),
     by: String(by || "").trim().slice(0, CALL_NAME_MAX),
     at: new Date().toISOString(),
+    kind: kindOf(kind),
   };
   state.callNotes.push(note);
   return note;

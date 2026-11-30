@@ -446,7 +446,9 @@ function goto(id) {
 // one of these is a no-op.
 
 const NT_NAME_KEY = "ss-kickoff:notes-name";
-const NT = { filter: "all" };
+const NT = { filter: "all", kind: "note" };
+const NT_KINDS = { note: "Note", "task-us": "Task for us", "task-client": "Task for client" };
+const NT_ADD = { note: "Add note", "task-us": "Add task", "task-client": "Add task" };
 
 function ntEl(id) { return document.getElementById(id); }
 function ntIsOpen() { const p = ntEl("nt-panel"); return !!(p && !p.hidden); }
@@ -485,6 +487,13 @@ function renderNotes() {
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", String(on));
   });
+  panel.querySelectorAll("[data-ntk]").forEach((b) => {
+    const on = b.getAttribute("data-ntk") === NT.kind;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  const addBtn = ntEl("nt-add");
+  if (addBtn) addBtn.textContent = NT_ADD[NT.kind] || "Add note";
   // newest first on screen; Copy puts them oldest first
   const list = ntShown().slice().reverse();
   ntEl("nt-list").innerHTML = list.length
@@ -496,7 +505,10 @@ function renderNotes() {
           ? '<button type="button" class="nt-pg" data-go="' + esc(n.step) + '" title="Go to this screen">' +
               esc(ntLabel(n.step)) + "</button>"
           : '<span class="nt-pg">' + esc(ntLabel(n.step)) + "</span>";
-        return '<li><div class="nt-top">' + tag +
+        const kind = NT_KINDS[n.kind] ? n.kind : "note";
+        // "k-" prefixed: the stylesheet already has a .note class of its own
+        return '<li class="k-' + esc(kind) + '"><div class="nt-top"><span class="nt-tags">' + tag +
+          '<span class="nt-k k-' + esc(kind) + '">' + esc(NT_KINDS[kind]) + "</span></span>" +
           (st ? '<span class="nt-meta">' + esc(st) + "</span>" : "") + "</div>" +
           "<p>" + esc(n.text) + "</p>" +
           '<button type="button" class="nt-del" data-nt-del="' + esc(n.id) + '">Delete</button></li>';
@@ -523,7 +535,7 @@ function ntAdd() {
   // Same guard as every other field: this doc never stores credentials.
   if (guardSecret(text)) { box.value = ""; box.focus(); return; }
   const name = guardSecret(nameEl.value) ? "" : nameEl.value;
-  S.addCallNote(R.state, R.state.step, text, name);
+  S.addCallNote(R.state, R.state.step, text, name, NT.kind);
   box.value = "";
   renderNotes();
   renderPills();       // a noted screen counts as captured
@@ -547,7 +559,7 @@ function ntCopy() {
   const text = name + " \u00b7 Kickoff notes\n\n" +
     shown.map((n) => {
       const st = ntStamp(n);
-      return "[" + ntLabel(n.step) + "]" + (st ? " " + st : "") + "\n" + n.text;
+      return "[" + ntLabel(n.step) + " \u00b7 " + (NT_KINDS[n.kind] || "Note") + "]" + (st ? " " + st : "") + "\n" + n.text;
     }).join("\n\n") + "\n";
   copy(text, "Notes copied — internal, not for the client");
 }
@@ -829,6 +841,12 @@ document.addEventListener("click", (e) => {
   if ((el = t.closest("[data-nt-del]"))) { ntDelete(el.getAttribute("data-nt-del")); return; }
   if ((el = t.closest("[data-nt-copy]"))) { ntCopy(); return; }
   if ((el = t.closest("[data-ntf]"))) { NT.filter = el.getAttribute("data-ntf"); renderNotes(); return; }
+  if ((el = t.closest("[data-ntk]"))) {
+    NT.kind = NT_KINDS[el.getAttribute("data-ntk")] ? el.getAttribute("data-ntk") : "note";
+    renderNotes();
+    const box = ntEl("nt-text"); if (box) box.focus();
+    return;
+  }
 
   if ((el = t.closest("[data-getfile]"))) {
     const [, key] = el.getAttribute("data-getfile").split("|");

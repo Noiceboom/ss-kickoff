@@ -46,7 +46,9 @@ import { CORE_ACCOUNTS, EXTRA_ACCOUNTS, LEADSIE_URL } from "./modules/11-access.
 //            against that item on the call. It reached nothing before.
 //   /7  b75  `callNotes` — the floating Notes panel's quick notes, oldest
 //            first, each tagged with the screen it was written on.
-export const SCHEMA = "ss-kickoff/7";
+//   /8  b76  every call note carries `kind`: "note", "task-us" (ours to do)
+//            or "task-client" (theirs).
+export const SCHEMA = "ss-kickoff/8";
 
 /**
  * Bookkeeping keys that are represented properly elsewhere in the payload.
@@ -242,6 +244,7 @@ function callNotesBlock(ctx) {
     text: n.text,
     by: n.by || "",
     at: n.at || "",
+    kind: n.kind || "note",
   }));
 }
 

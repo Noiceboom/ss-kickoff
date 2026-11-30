@@ -878,14 +878,14 @@ const UNSAFE_FOR_A_PROSPECT = [
   {
     const kst = S.fresh("kickoff");
     kst.m.goals = { revNow: "90000" };
-    S.addCallNote(kst, "access", "GBP owner is the old agency", "Sam");
+    S.addCallNote(kst, "access", "GBP owner is the old agency", "Sam", "task-client");
     S.addCallNote(kst, "goals", "Second note", "");
     const kp = JSON.parse(readout.exports(ctxFor(bfp, kst)).json());
     const r = IMP.importPayload(kp);
     // the Notes panel's notes go out in the JSON and come back on import
     const cn = r.state.callNotes || [];
     if (cn.length !== 2 || cn[0].text !== "GBP owner is the old agency" || cn[0].step !== "access" ||
-        cn[0].by !== "Sam" || cn[1].step !== "goals") {
+        cn[0].by !== "Sam" || cn[1].step !== "goals" || cn[0].kind !== "task-client" || cn[1].kind !== "note") {
       fail("Notes-panel notes didn't survive a JSON export and import");
     }
     if ((kp.callNotes || [])[0] && kp.callNotes[0].screenLabel !== "Access") {
@@ -988,6 +988,15 @@ for (const m of MODULES) {
   const legacyBack = S.validate(legacy);
   if (!legacyBack || !Array.isArray(legacyBack.callNotes) || legacyBack.callNotes.length) {
     fail("a pre-Notes-panel session didn't load with an empty callNotes list");
+  }
+  // a note saved before tasks existed loads as a plain note; a bad kind is a note too
+  const oldKind = JSON.parse(JSON.stringify(st));
+  oldKind.callNotes = [{ id: "a", step: "goals", text: "old", by: "", at: "" },
+    { id: "b", step: "goals", text: "odd", kind: "task-everyone" },
+    { id: "c", step: "goals", text: "ours", kind: "task-us" }];
+  const okBack = S.validate(oldKind);
+  if (!okBack || okBack.callNotes.map((n) => n.kind).join() !== "note,note,task-us") {
+    fail("call-note kinds didn't load as note / note / task-us");
   }
   // junk in the list is dropped, not half-applied
   const junk = JSON.parse(JSON.stringify(st));
@@ -1298,6 +1307,55 @@ for (const m of MODULES) {
         },
           "callNotes[]": { screen: "string", screenLabel: "string", text: "string",
                 by: "string", at: "string" },
+        "ss-kickoff/8": {
+          // /8 = /7 plus `kind` on every call note: note / task-us / task-client.
+          // map<T> — dynamic keys (module ids), every value of type T.
+          // array<T> — every element of type T. Both are unchecked without
+          // the parameter: `skipped: "array"` passes on an array of objects.
+          "": { schema: "string", mode: "string", build: "string", capturedAt: "string", client: "object",
+                progress: "map<string>", skipped: "array<string>", fields: "map<object>",
+                services: "object", locations: "object", channels: "array<object>",
+                access: "object", notes: "map<string>", callNotes: "array<object>",
+                recording: "object|null", openItems: "array<object>",
+                display: "map<object>" },
+          "client": { slug: "string", name: "string", market: "string", website: "string", trade: "string" },
+          "services": { trades: "array<string>", items: "array<object>" },
+          "services.items[]": { id: "string", name: "string", trade: "string", source: "string",
+                foundOnSite: "boolean", selected: "boolean", priority: "string|null",
+                rank: "number|null", hasPage: "boolean", subs: "array<object>",
+                aliases: "array<string>", note: "string" },
+          "services.items[].subs[]": { name: "string", selected: "boolean" },
+          "locations": { baseAddress: "string", radiusMiles: "number", items: "array<object>" },
+          "locations.items[]": { id: "string", name: "string", state: "string", source: "string",
+                foundOnSite: "boolean", selected: "boolean", excluded: "boolean",
+                priority: "string|null", rank: "number|null", hasPage: "boolean", note: "string" },
+          "channels[]": { id: "string", label: "string", category: "string", known: "boolean",
+                rating: "string|null", monthlyLeads: "string|null", note: "string" },
+          "access": { leadsie: "object", accounts: "array<object>", other: "array<object>" },
+          "access.leadsie": { url: "string", status: "string|null", who: "string" },
+          "access.accounts[]": { key: "string", label: "string", core: "boolean",
+                inPlay: "boolean", status: "string|null" },
+          "access.other[]": { label: "string", status: "string|null" },
+          "recording": { file: "object|null", call: "object|null", readout: "object|null",
+                quotes: "array<object>", applied: "array<string>", unused: "array<object>",
+                mentionedServices: "array<string>", mentionedCities: "array<string>",
+                unclear: "array<string>" },
+          "recording.file": { name: "string", size: "number" },
+          "recording.call": { title: "string", date: "string", durationMin: "number",
+                turns: "number", speakers: "array<object>", talkShare: "array<object>",
+                lastAt: "string" },
+          "recording.call.speakers[]": { name: "string", turns: "number" },
+          "recording.call.talkShare[]": { name: "string", pct: "number" },
+          "recording.readout": { title: "string", date: "string", durationMin: "number",
+                participants: "array<string>" },
+          "recording.quotes[]": { speaker: "string", at: "string", text: "string",
+                module: "string", approved: "boolean" },
+          "recording.unused[]": { module: "string", key: "string", value: "string" },
+          "openItems[]": { section: "string", what: "string", detail: "string",
+                ask: "string|null", kind: "string" },
+        },
+          "callNotes[]": { screen: "string", screenLabel: "string", text: "string",
+                by: "string", at: "string", kind: "string" },
       };
 
       /** Walk a pinned payload, checking key sets and value types at every path. */
@@ -1409,6 +1467,8 @@ for (const m of MODULES) {
       rich.notes["goals:_page"] = "Wants off the pay-per-lead treadmill.";
       rich.notes["competitors:_page"] = "Didn't get to it.";
       S.addCallNote(rich, "marketing", "Angi spend is $3.5K for 25 leads", "Sam");
+      S.addCallNote(rich, "access", "Send Leadsie link to the GM", "Sam", "task-us");
+      S.addCallNote(rich, "brand", "Send us the vector logo", "Sam", "task-client");
       {
         const u = S.serviceUniverse(rich, bfp, richTrades.map(TRADES_MOD.getTrade).filter(Boolean));
         const on = u.filter((x) => x.on);
@@ -1428,6 +1488,13 @@ for (const m of MODULES) {
         if (ex.md().indexOf("Angi spend is $3.5K") < 0) fail("the Markdown export is missing a Notes-panel note");
         if (!/Quick notes from the Notes panel[\s\S]*Marketing/i.test(ex.brief())) {
           fail("the internal brief doesn't group Notes-panel notes under their screen");
+        }
+        const br = ex.brief();
+        if (!/TASKS FOR US[\s\S]*Send Leadsie link to the GM/.test(br)) fail("the brief has no 'Tasks for us' list");
+        if (!/TASKS FOR THE CLIENT[\s\S]*Send us the vector logo/.test(br)) fail("the brief has no 'Tasks for the client' list");
+        if (/QUICK NOTES[\s\S]*Send Leadsie link/.test(br)) fail("a task was also listed as a quick note");
+        for (const t of ["Send Leadsie link", "Send us the vector logo"]) {
+          if (ex.recap().indexOf(t) > -1) fail("a Notes-panel task leaked into the client recap: " + t);
         }
       }
 
