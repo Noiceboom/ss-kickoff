@@ -878,8 +878,19 @@ const UNSAFE_FOR_A_PROSPECT = [
   {
     const kst = S.fresh("kickoff");
     kst.m.goals = { revNow: "90000" };
+    S.addCallNote(kst, "access", "GBP owner is the old agency", "Sam");
+    S.addCallNote(kst, "goals", "Second note", "");
     const kp = JSON.parse(readout.exports(ctxFor(bfp, kst)).json());
     const r = IMP.importPayload(kp);
+    // the Notes panel's notes go out in the JSON and come back on import
+    const cn = r.state.callNotes || [];
+    if (cn.length !== 2 || cn[0].text !== "GBP owner is the old agency" || cn[0].step !== "access" ||
+        cn[0].by !== "Sam" || cn[1].step !== "goals") {
+      fail("Notes-panel notes didn't survive a JSON export and import");
+    }
+    if ((kp.callNotes || [])[0] && kp.callNotes[0].screenLabel !== "Access") {
+      fail("exported call note carries the wrong screen label: " + kp.callNotes[0].screenLabel);
+    }
     if (!r.warnings.some((w) => /kickoff, not a sales call/.test(w))) {
       fail("importing a kickoff payload did not warn that it came from the wrong document");
     }
@@ -955,6 +966,7 @@ for (const m of MODULES) {
   st.m.goals = { targetRevenue: "250000" };
   st.skipped = ["competitors"];
   st.notes["services:drains"] = "Biggest ticket — José runs it";
+  S.addCallNote(st, "goals", "Wants 3x by spring <b>", "Sam");
   // Compare against a validated baseline, not the raw object: loading also
   // runs migrations, so the assertion is that a roundtrip is IDEMPOTENT —
   // encode/decode changes nothing that loading wouldn't change anyway.
@@ -966,6 +978,24 @@ for (const m of MODULES) {
   if (back && (back.m.company || {}).legalName !== "Acme & Sons <LLC>") fail("roundtrip lost free text");
   if (back && back.notes["services:drains"] !== "Biggest ticket — José runs it") fail("roundtrip lost a note");
   if (back && back.skipped.indexOf("competitors") < 0) fail("roundtrip lost a skip");
+  if (back && !(back.callNotes.length === 1 && back.callNotes[0].text === "Wants 3x by spring <b>" &&
+      back.callNotes[0].step === "goals" && back.callNotes[0].by === "Sam")) {
+    fail("roundtrip lost a call note from the Notes panel");
+  }
+  // a session saved before the panel existed has no callNotes key at all
+  const legacy = JSON.parse(JSON.stringify(st));
+  delete legacy.callNotes;
+  const legacyBack = S.validate(legacy);
+  if (!legacyBack || !Array.isArray(legacyBack.callNotes) || legacyBack.callNotes.length) {
+    fail("a pre-Notes-panel session didn't load with an empty callNotes list");
+  }
+  // junk in the list is dropped, not half-applied
+  const junk = JSON.parse(JSON.stringify(st));
+  junk.callNotes = [null, 42, { text: "no screen" }, { step: "goals", text: "   " }, { step: "goals", text: "kept" }];
+  const junkBack = S.validate(junk);
+  if (!junkBack || junkBack.callNotes.length !== 1 || junkBack.callNotes[0].text !== "kept") {
+    fail("validate kept a malformed call note");
+  }
 
   // a version mismatch must be refused, not half-applied
   const bad = JSON.parse(JSON.stringify(st));
@@ -1219,6 +1249,55 @@ for (const m of MODULES) {
           "openItems[]": { section: "string", what: "string", detail: "string",
                 ask: "string|null", kind: "string" },
         },
+        "ss-kickoff/7": {
+          // /7 = /6 plus `callNotes`, the floating Notes panel.
+          // map<T> — dynamic keys (module ids), every value of type T.
+          // array<T> — every element of type T. Both are unchecked without
+          // the parameter: `skipped: "array"` passes on an array of objects.
+          "": { schema: "string", mode: "string", build: "string", capturedAt: "string", client: "object",
+                progress: "map<string>", skipped: "array<string>", fields: "map<object>",
+                services: "object", locations: "object", channels: "array<object>",
+                access: "object", notes: "map<string>", callNotes: "array<object>",
+                recording: "object|null", openItems: "array<object>",
+                display: "map<object>" },
+          "client": { slug: "string", name: "string", market: "string", website: "string", trade: "string" },
+          "services": { trades: "array<string>", items: "array<object>" },
+          "services.items[]": { id: "string", name: "string", trade: "string", source: "string",
+                foundOnSite: "boolean", selected: "boolean", priority: "string|null",
+                rank: "number|null", hasPage: "boolean", subs: "array<object>",
+                aliases: "array<string>", note: "string" },
+          "services.items[].subs[]": { name: "string", selected: "boolean" },
+          "locations": { baseAddress: "string", radiusMiles: "number", items: "array<object>" },
+          "locations.items[]": { id: "string", name: "string", state: "string", source: "string",
+                foundOnSite: "boolean", selected: "boolean", excluded: "boolean",
+                priority: "string|null", rank: "number|null", hasPage: "boolean", note: "string" },
+          "channels[]": { id: "string", label: "string", category: "string", known: "boolean",
+                rating: "string|null", monthlyLeads: "string|null", note: "string" },
+          "access": { leadsie: "object", accounts: "array<object>", other: "array<object>" },
+          "access.leadsie": { url: "string", status: "string|null", who: "string" },
+          "access.accounts[]": { key: "string", label: "string", core: "boolean",
+                inPlay: "boolean", status: "string|null" },
+          "access.other[]": { label: "string", status: "string|null" },
+          "recording": { file: "object|null", call: "object|null", readout: "object|null",
+                quotes: "array<object>", applied: "array<string>", unused: "array<object>",
+                mentionedServices: "array<string>", mentionedCities: "array<string>",
+                unclear: "array<string>" },
+          "recording.file": { name: "string", size: "number" },
+          "recording.call": { title: "string", date: "string", durationMin: "number",
+                turns: "number", speakers: "array<object>", talkShare: "array<object>",
+                lastAt: "string" },
+          "recording.call.speakers[]": { name: "string", turns: "number" },
+          "recording.call.talkShare[]": { name: "string", pct: "number" },
+          "recording.readout": { title: "string", date: "string", durationMin: "number",
+                participants: "array<string>" },
+          "recording.quotes[]": { speaker: "string", at: "string", text: "string",
+                module: "string", approved: "boolean" },
+          "recording.unused[]": { module: "string", key: "string", value: "string" },
+          "openItems[]": { section: "string", what: "string", detail: "string",
+                ask: "string|null", kind: "string" },
+        },
+          "callNotes[]": { screen: "string", screenLabel: "string", text: "string",
+                by: "string", at: "string" },
       };
 
       /** Walk a pinned payload, checking key sets and value types at every path. */
@@ -1329,6 +1408,7 @@ for (const m of MODULES) {
       }
       rich.notes["goals:_page"] = "Wants off the pay-per-lead treadmill.";
       rich.notes["competitors:_page"] = "Didn't get to it.";
+      S.addCallNote(rich, "marketing", "Angi spend is $3.5K for 25 leads", "Sam");
       {
         const u = S.serviceUniverse(rich, bfp, richTrades.map(TRADES_MOD.getTrade).filter(Boolean));
         const on = u.filter((x) => x.on);
@@ -1338,6 +1418,18 @@ for (const m of MODULES) {
       }
       const richPayload = JSON.parse(readout.exports(ctxFor(bfp, rich)).json());
       pinCheck(richPayload.schema, richPayload);
+      {
+        // Notes-panel notes follow the page-note rule: the internal brief
+        // and the Markdown carry them, the client recap never does.
+        const ex = readout.exports(ctxFor(bfp, rich));
+        const said = "Angi spend is $3.5K for 25 leads";
+        if (ex.recap().indexOf(said) > -1) fail("a Notes-panel note leaked into the client recap");
+        if (ex.brief().indexOf(said) < 0) fail("the internal brief is missing a Notes-panel note");
+        if (ex.md().indexOf("Angi spend is $3.5K") < 0) fail("the Markdown export is missing a Notes-panel note");
+        if (!/Quick notes from the Notes panel[\s\S]*Marketing/i.test(ex.brief())) {
+          fail("the internal brief doesn't group Notes-panel notes under their screen");
+        }
+      }
 
       // a struck-out sub-service must not be exported as in scope
       const subbed = S.fresh();
@@ -1431,6 +1523,14 @@ for (const m of MODULES) {
   const notesOnly = S.fresh();
   notesOnly.notes["competitors:_page"] = "Roto-Rooter came up three times";
   if (!S.hasWork(notesOnly)) fail("hasWork() missed a notes-only session — a share link would erase it");
+
+  const callOnly = S.fresh();
+  S.addCallNote(callOnly, "brand", "Logo is only a PNG", "");
+  if (!S.hasWork(callOnly)) fail("hasWork() missed a session holding only Notes-panel notes");
+  if (S.statusWithNote(callOnly, "brand", "empty") !== "partial") {
+    fail("a Notes-panel note didn't count as captured content on its screen");
+  }
+  if (S.statusWithNote(callOnly, "goals", "empty") !== "empty") fail("a Notes-panel note leaked onto another screen");
 
   const skipOnly = S.fresh();
   skipOnly.skipped = ["marketing"];

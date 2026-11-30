@@ -777,3 +777,67 @@ pre.raw{background:var(--char);color:var(--cream);border-radius:14px;padding:20p
 .qwho{font-family:"OSCondensed",sans-serif;font-size:11px;letter-spacing:1.4px;
   text-transform:uppercase;color:var(--muted);margin-top:5px}
 .quo:not(.on) .qtext{color:var(--muted)}
+
+/* ── Notes: floating button + panel (quick notes during the call) ── */
+/* Sits above the page, below the toast. Fixed bottom-right; the .navrow's
+   110px bottom padding keeps Back/Next clear of it at the end of a screen. */
+.nt-fab{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));
+  z-index:70;display:inline-flex;align-items:center;gap:8px;font-family:"OSCondensed",sans-serif;font-weight:800;
+  font-size:14px;letter-spacing:1.2px;text-transform:uppercase;color:var(--cream);background:var(--char);
+  border:2px solid var(--char);border-radius:999px;padding:10px 16px 10px 14px;box-shadow:0 4px 0 0 rgba(0,0,0,.35);
+  cursor:pointer;transition:transform 150ms var(--ease),box-shadow 150ms var(--ease),background 150ms var(--ease)}
+.nt-fab:hover{background:#000;transform:translateY(2px);box-shadow:0 2px 0 0 rgba(0,0,0,.35)}
+.nt-fab:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.nt-fab svg{width:17px;height:17px;flex:none}
+.nt-fab[aria-expanded="true"]{background:var(--orange);border-color:var(--char)}
+.nt-count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--orange);color:#fff;
+  font-family:"JetBrains Mono",monospace;font-weight:500;font-size:11px;letter-spacing:0;
+  display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.nt-fab[aria-expanded="true"] .nt-count{background:var(--char)}
+/* The doc has no dark theme; pin native controls to light so an OS in dark
+   mode can't paint dark inputs inside a cream panel. */
+.nt-panel{color-scheme:light;position:fixed;right:max(20px,env(safe-area-inset-right,0px));
+  bottom:calc(max(20px,env(safe-area-inset-bottom,0px)) + 60px);z-index:70;width:min(390px,calc(100vw - 32px));
+  max-height:min(640px,calc(100vh - 140px));overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;
+  background:var(--light);color:var(--char);border:2px solid var(--char);border-radius:18px;padding:18px;box-shadow:var(--sh)}
+.nt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.nt-head h2{font-family:"OSCondensed",sans-serif;font-weight:800;font-size:22px;letter-spacing:.3px;
+  text-transform:uppercase;margin:0;line-height:1.05}
+.nt-head p{margin:5px 0 0;font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:1px;
+  text-transform:uppercase;color:var(--faint)}
+.nt-close{font-size:24px;line-height:1;border:0;background:none;color:var(--muted);cursor:pointer;padding:2px 8px;border-radius:8px}
+.nt-close:hover{background:var(--track);color:var(--char)}
+.nt-form{display:flex;flex-direction:column;gap:8px}
+.nt-form textarea,.nt-form input{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--body);
+  padding:10px 12px;font-size:14.5px;line-height:1.45;transition:border-color 150ms var(--ease),box-shadow 150ms var(--ease)}
+.nt-form textarea{resize:vertical;min-height:76px}
+.nt-form textarea:focus,.nt-form input:focus{border-color:var(--char);box-shadow:var(--sh-sm)}
+.nt-form textarea::placeholder,.nt-form input::placeholder{color:var(--faint)}
+.nt-row{display:flex;gap:8px;align-items:stretch}
+.nt-row input{flex:1}
+.nt-row .btn{flex:none}
+.nt-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+  border-top:1px solid var(--line);padding-top:12px}
+.nt-filter{display:flex;gap:6px}
+.nt-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.nt-list li{background:var(--body);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:12px;
+  padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.nt-list p{margin:0;font-size:14px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+.nt-top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.nt-pg{font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:500;letter-spacing:1px;text-transform:uppercase;
+  color:var(--char);background:rgba(221,180,88,.25);border:1px solid var(--gold);padding:2px 7px;border-radius:5px;
+  white-space:nowrap;cursor:pointer}
+button.nt-pg:hover{background:var(--gold)}
+span.nt-pg{cursor:default}
+.nt-meta{font-size:11.5px;color:var(--faint);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nt-del{align-self:flex-end;font-size:12px;font-weight:600;color:var(--muted);background:none;border:0;
+  padding:2px 4px;border-radius:6px;cursor:pointer}
+.nt-del:hover{color:var(--risk);background:var(--soft-orange)}
+.nt-list li.nt-empty{background:transparent;border:1px dashed var(--faint);color:var(--muted);font-size:13.5px;text-align:center}
+.nt-fine{margin:0;font-size:11.5px;color:var(--faint)}
+@media (max-width:760px){
+  .nt-fab{padding:9px 14px 9px 12px;font-size:13px}
+  .nt-panel{left:12px;right:12px;width:auto;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 58px);
+    max-height:calc(100dvh - 150px)}
+}
+@media print{.nt-fab,.nt-panel{display:none!important}}

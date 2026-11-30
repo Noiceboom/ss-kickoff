@@ -348,6 +348,19 @@ export function importPayload(raw) {
     else handoffNotes[mod] = str(note);
   }
 
+  // The Notes panel's quick notes come back as they went out. A note
+  // tagged with a screen this document has no page for (a sales call's
+  // `whynow`) lands on the intro rather than vanishing.
+  state.callNotes = arr(raw.callNotes)
+    .filter((n) => n && str(n.text).trim())
+    .map((n, i) => ({
+      id: "n" + i + Date.now().toString(36),
+      step: KICKOFF_IDS.has(str(n.screen)) ? str(n.screen) : KICKOFF[0].id,
+      text: str(n.text).slice(0, 2000),
+      by: str(n.by).slice(0, 60),
+      at: str(n.at).slice(0, 40),
+    }));
+
   const svc = services(raw, warn);
   if (Object.keys(svc.slot).length) state.m.services = { ...(state.m.services || {}), ...svc.slot };
   if (svc.order.length) state.order.services = svc.order;

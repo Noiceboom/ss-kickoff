@@ -44,7 +44,9 @@ import { CORE_ACCOUNTS, EXTRA_ACCOUNTS, LEADSIE_URL } from "./modules/11-access.
 //            kickoff one would otherwise be indistinguishable.
 //   /6  b54  every service and city carries `note` — what was typed
 //            against that item on the call. It reached nothing before.
-export const SCHEMA = "ss-kickoff/6";
+//   /7  b75  `callNotes` — the floating Notes panel's quick notes, oldest
+//            first, each tagged with the screen it was written on.
+export const SCHEMA = "ss-kickoff/7";
 
 /**
  * Bookkeeping keys that are represented properly elsewhere in the payload.
@@ -228,6 +230,22 @@ function accessBlock(ctx) {
 }
 
 /**
+ * The Notes panel's quick notes, oldest first. `screen` is the module id
+ * (stable, for the importer); `screenLabel` is what it was called on
+ * screen when exported, for a person reading the file.
+ */
+function callNotesBlock(ctx) {
+  const label = new Map((ctx.modules || []).map((m) => [m.id, m.nav || m.id]));
+  return S.callNotes(ctx.state).map((n) => ({
+    screen: n.step,
+    screenLabel: label.get(n.step) || n.step,
+    text: n.text,
+    by: n.by || "",
+    at: n.at || "",
+  }));
+}
+
+/**
  * @param parts the readout's collected per-module summaries
  * @param build the app build stamp, so a payload can be traced to the
  *   version of the document that produced it
@@ -292,6 +310,7 @@ export function buildPayload(ctx, parts, build) {
     recording: recordingBlock(ctx),
     access: accessBlock(ctx),
     notes: notes,
+    callNotes: callNotesBlock(ctx),
     openItems: (ctx.openItems || []).map((o) => ({
       section: o.from || "",
       what: o.what,

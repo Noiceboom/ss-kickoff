@@ -361,6 +361,7 @@ function render() {
 
   renderPills();
   renderHeader();
+  renderNotes();
   document.querySelectorAll("[data-slrange]").forEach(paintTrack);
   document.querySelectorAll("[data-filter]").forEach((el) => { if (el.value) applyFilter(el); });
   refreshPreviews();
@@ -431,6 +432,124 @@ function goto(id) {
   render();
   window.scrollTo({ top: 0, behavior: "smooth" });
   queueSave();
+}
+
+/* ── notes panel ─────────────────────────────────────── */
+//
+// The floating Notes button: quick notes during the call, tagged with the
+// screen they were written on. The notes themselves are kickoff state
+// (state.callNotes), so they autosave, ride the share link and export like
+// every other answer. Only the typer's name lives in its own key — a
+// per-browser convenience, not content.
+//
+// Only the kickoff page carries the markup; on the discovery page every
+// one of these is a no-op.
+
+const NT_NAME_KEY = "ss-kickoff:notes-name";
+const NT = { filter: "all" };
+
+function ntEl(id) { return document.getElementById(id); }
+function ntIsOpen() { const p = ntEl("nt-panel"); return !!(p && !p.hidden); }
+
+function ntLabel(step) {
+  const m = byId.get(step);
+  return m ? navOf(m) : step;
+}
+
+function ntStamp(n) {
+  let when = "";
+  if (n.at) {
+    const d = new Date(n.at);
+    when = isNaN(d) ? n.at
+      : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+  return [n.by, when].filter(Boolean).join(" \u00b7 ");
+}
+
+function ntShown() {
+  const all = S.callNotes(R.state);
+  return NT.filter === "here" ? all.filter((n) => n.step === R.state.step) : all;
+}
+
+/** Repaint the count, the "On <screen>" line and the list. Never the inputs. */
+function renderNotes() {
+  const panel = ntEl("nt-panel");
+  if (!panel) return;
+  const all = S.callNotes(R.state);
+  const count = ntEl("nt-count");
+  count.textContent = String(all.length);
+  count.hidden = !all.length;
+  ntEl("nt-ctx").textContent = "On " + ntLabel(R.state.step);
+  panel.querySelectorAll("[data-ntf]").forEach((b) => {
+    const on = b.getAttribute("data-ntf") === NT.filter;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  // newest first on screen; Copy puts them oldest first
+  const list = ntShown().slice().reverse();
+  ntEl("nt-list").innerHTML = list.length
+    ? list.map((n) => {
+        const st = ntStamp(n);
+        // Jumps go through the existing data-go route. The fragment holds
+        // the share link, so an href="#screen" would wipe the session.
+        const tag = byId.has(n.step)
+          ? '<button type="button" class="nt-pg" data-go="' + esc(n.step) + '" title="Go to this screen">' +
+              esc(ntLabel(n.step)) + "</button>"
+          : '<span class="nt-pg">' + esc(ntLabel(n.step)) + "</span>";
+        return '<li><div class="nt-top">' + tag +
+          (st ? '<span class="nt-meta">' + esc(st) + "</span>" : "") + "</div>" +
+          "<p>" + esc(n.text) + "</p>" +
+          '<button type="button" class="nt-del" data-nt-del="' + esc(n.id) + '">Delete</button></li>';
+      }).join("")
+    : '<li class="nt-empty">' + (NT.filter === "here" ? "No notes on this screen yet." : "No notes yet.") + "</li>";
+}
+
+function ntOpen(open) {
+  const panel = ntEl("nt-panel");
+  const fab = ntEl("nt-fab");
+  if (!panel || !fab) return;
+  panel.hidden = !open;
+  fab.setAttribute("aria-expanded", String(open));
+  if (open) { renderNotes(); ntEl("nt-text").focus(); }
+  else fab.focus();
+}
+
+function ntAdd() {
+  const box = ntEl("nt-text");
+  const nameEl = ntEl("nt-name");
+  if (!box) return;
+  const text = box.value.trim();
+  if (!text) { box.focus(); return; }
+  // Same guard as every other field: this doc never stores credentials.
+  if (guardSecret(text)) { box.value = ""; box.focus(); return; }
+  const name = guardSecret(nameEl.value) ? "" : nameEl.value;
+  S.addCallNote(R.state, R.state.step, text, name);
+  box.value = "";
+  renderNotes();
+  renderPills();       // a noted screen counts as captured
+  queueSave();
+  box.focus();
+}
+
+function ntDelete(id) {
+  if (!window.confirm("Delete this note?")) return;
+  S.deleteCallNote(R.state, id);
+  renderNotes();
+  renderPills();
+  queueSave();
+}
+
+function ntCopy() {
+  const shown = ntShown();
+  if (!shown.length) { toast("No notes to copy"); return; }
+  const c = R.client.client || {};
+  const name = c.name || S.getField(R.state, "company", "businessName", "") || R.slug || "Client";
+  const text = name + " \u00b7 Kickoff notes\n\n" +
+    shown.map((n) => {
+      const st = ntStamp(n);
+      return "[" + ntLabel(n.step) + "]" + (st ? " " + st : "") + "\n" + n.text;
+    }).join("\n\n") + "\n";
+  copy(text, "Notes copied — internal, not for the client");
 }
 
 /* ── toast ────────────────────────────────────────────── */
@@ -581,6 +700,15 @@ document.addEventListener("input", (e) => {
   const el = e.target;
   if (!el || !el.getAttribute) return;
 
+  // Notes panel. The note text is only read on "Add note"; the name is a
+  // per-browser convenience, remembered on its own key.
+  if (el.id === "nt-text") { if (guardSecret(el.value)) el.value = ""; return; }
+  if (el.id === "nt-name") {
+    if (guardSecret(el.value)) el.value = "";
+    try { localStorage.setItem(NT_NAME_KEY, el.value); } catch (err) { /* private window */ }
+    return;
+  }
+
   if (el.getAttribute("data-slrange") && !el.getAttribute("data-scale-field")) { onSliderDrag(el); return; }
 
   const sc = el.getAttribute("data-scale-field");
@@ -693,6 +821,14 @@ document.addEventListener("click", (e) => {
   let el;
 
   if ((el = t.closest("[data-go]"))) { goto(el.getAttribute("data-go")); return; }
+
+  // Notes panel
+  if ((el = t.closest("[data-nt-toggle]"))) { ntOpen(!ntIsOpen()); return; }
+  if ((el = t.closest("[data-nt-close]"))) { ntOpen(false); return; }
+  if ((el = t.closest("[data-nt-add]"))) { ntAdd(); return; }
+  if ((el = t.closest("[data-nt-del]"))) { ntDelete(el.getAttribute("data-nt-del")); return; }
+  if ((el = t.closest("[data-nt-copy]"))) { ntCopy(); return; }
+  if ((el = t.closest("[data-ntf]"))) { NT.filter = el.getAttribute("data-ntf"); renderNotes(); return; }
 
   if ((el = t.closest("[data-getfile]"))) {
     const [, key] = el.getAttribute("data-getfile").split("|");
@@ -1269,6 +1405,16 @@ document.addEventListener("pointerdown", (e) => {
 
 document.addEventListener("keydown", (e) => {
   const a = document.activeElement;
+
+  // Notes panel: Esc closes it and hands focus back to the button;
+  // Cmd/Ctrl+Enter inside it adds the note rather than jumping to the
+  // screen's own note box below.
+  if (e.key === "Escape" && ntIsOpen()) { e.preventDefault(); ntOpen(false); return; }
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && a && (a.id === "nt-text" || a.id === "nt-name")) {
+    e.preventDefault();
+    ntAdd();
+    return;
+  }
   const g = a && a.closest ? a.closest("[data-grip]") : null;
   if (g && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
     e.preventDefault();
@@ -1492,6 +1638,9 @@ async function boot() {
   // sales handoff, which only the client file knows.
   S.reconcileServiceScoping(R.state, resolveTrade((R.client.client || {}).trade));
   R.mismatch = findMismatch();
+
+  const ntName = ntEl("nt-name");
+  if (ntName) { try { ntName.value = localStorage.getItem(NT_NAME_KEY) || ""; } catch (e) { /* private window */ } }
 
   render();
   document.getElementById("boot").remove();

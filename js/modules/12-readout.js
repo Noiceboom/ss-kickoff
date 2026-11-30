@@ -6,7 +6,7 @@
 // captured state, plus the export API app.js calls for copy/download.
 
 import { esc, ICON, sectionHeadFor, filled } from "../ui.js";
-import { isSkipped, getPageNote, statusWithNote, slot } from "../state.js";
+import { isSkipped, getPageNote, statusWithNote, slot, callNotes } from "../state.js";
 import { buildPayload } from "../export.js";
 import { BUILD } from "../build.js";
 import { sayer, DISCOVERY } from "../modes.js";
@@ -261,6 +261,56 @@ function notesBlock(parts) {
 }
 
 /**
+ * The floating Notes panel's quick notes, grouped by the screen each was
+ * written on, screens in page order and notes oldest first. Same rule as
+ * page notes: internal brief and exports only, never the client recap.
+ */
+function callNoteGroups(ctx) {
+  const all = callNotes(ctx.state);
+  if (!all.length) return [];
+  const known = new Set(ctx.modules.map((m) => m.id));
+  const order = ctx.modules.map((m) => m.id)
+    .concat(all.map((n) => n.step).filter((id, i, a) => !known.has(id) && a.indexOf(id) === i));
+  const navOf = (id) => { const m = ctx.modules.find((x) => x.id === id); return m ? m.nav : id; };
+  return order
+    .map((id) => ({ id: id, nav: navOf(id), notes: all.filter((n) => n.step === id) }))
+    .filter((g) => g.notes.length);
+}
+
+function stampOf(n) {
+  let when = "";
+  if (n.at) {
+    const d = new Date(n.at);
+    when = isNaN(d) ? n.at : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+  return [n.by, when].filter(Boolean).join(" \u00b7 ");
+}
+
+function callNotesBlock(ctx) {
+  const groups = callNoteGroups(ctx);
+  if (!groups.length) return "";
+  const count = groups.reduce((a, g) => a + g.notes.length, 0);
+  return (
+    '<div class="card"><div class="mlabel">Quick notes from the Notes panel (' + count + ")</div>" +
+      '<div style="font-size:14px;color:var(--muted);margin-top:5px">' +
+        "Grouped by the screen they were written on. Kept out of the client recap." +
+      "</div>" +
+      groups.map(function (g) {
+        return '<div style="margin-top:20px;padding-left:14px;border-left:3px solid var(--orange)">' +
+          '<div class="mlabel" style="color:var(--muted)">' + esc(g.nav) + "</div>" +
+          g.notes.map(function (n) {
+            const st = stampOf(n);
+            return '<div style="margin-top:8px">' +
+              (st ? '<div class="mono" style="font-size:11px;color:var(--faint)">' + esc(st) + "</div>" : "") +
+              '<div style="font-size:15px;line-height:1.6;white-space:pre-wrap">' + esc(n.text) + "</div></div>";
+          }).join("") +
+        "</div>";
+      }).join("") +
+    "</div>"
+  );
+}
+
+/**
  * Modules that carry their own ranked list. Services builds its order from
  * priority buckets on its own screen; locations still has a rank screen.
  */
@@ -490,6 +540,7 @@ function model(ctx, parts) {
     },
     open: openItems(ctx, parts),
     unknowns: unknownList(ctx),
+    callNotes: callNoteGroups(ctx),
     sections,
   };
 }
@@ -534,7 +585,7 @@ function briefView(ctx, parts) {
 
   return guard + openBlock(M.open, "Open items") +
     (M.discovery ? unknownsBlock(ctx) : "") +
-    notesBlock(parts) + priorities + detail;
+    notesBlock(parts) + callNotesBlock(ctx) + priorities + detail;
 }
 
 /* ── tab: raw ─────────────────────────────────────────── */
@@ -647,6 +698,17 @@ function renderInternal(M, f) {
   if (noted.length) {
     add(f.h("Notes from the call"));
     for (const x of noted) { add(f.sub(x.nav + (x.skipped ? " (didn't cover)" : ""))); add(f.para(x.note)); }
+  }
+
+  if (M.callNotes.length) {
+    add(f.h("Quick notes from the Notes panel"));
+    for (const g of M.callNotes) {
+      add(f.sub(g.nav));
+      for (const n of g.notes) {
+        const st = stampOf(n);
+        add(f.para((st ? "[" + st + "] " : "") + n.text));
+      }
+    }
   }
 
   for (const [key, label] of [["services", "Services in build order"], ["locations", "Cities in build order"]]) {

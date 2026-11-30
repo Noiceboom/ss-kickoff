@@ -29,6 +29,9 @@ export function fresh(mode) {
     order: {},        // { services: [id…], locations: [id…] }
     skipped: [],      // module ids marked "didn't cover"
     notes: {},        // "services:drains" -> "…"
+    // Quick notes from the floating Notes panel, oldest first. Each is
+    // tagged with the screen it was written on; see "call notes" below.
+    callNotes: [],
     // A brand-new session has nothing legacy to migrate, so it starts
     // stamped. validate() clears this when loading a saved state that
     // predates the stamp, which is what keeps real migrations running.
@@ -764,7 +767,8 @@ export function hasPageNote(state, moduleId) { return !!getPageNote(state, modul
  * start reporting a noted screen as "Nothing captured".
  */
 export function statusWithNote(state, moduleId, status) {
-  return status === "empty" && hasPageNote(state, moduleId) ? "partial" : status;
+  return status === "empty" && (hasPageNote(state, moduleId) || hasCallNote(state, moduleId))
+    ? "partial" : status;
 }
 
 /**
@@ -779,6 +783,7 @@ export function hasWork(state) {
     Object.keys(state.m || {}).length ||
     (state.skipped || []).length ||
     Object.keys(state.notes || {}).length ||
+    (state.callNotes || []).length ||
     Object.keys(state.order || {}).length
   );
 }
@@ -787,6 +792,65 @@ export function setNote(state, id, itemId, value) {
   const k = noteKey(id, itemId);
   if (String(value || "").trim()) state.notes[k] = value;
   else delete state.notes[k];
+}
+
+/* ── call notes ───────────────────────────────────────── */
+//
+// The floating Notes panel: quick notes typed during the call, on top of
+// the per-screen page notes and per-item notes, which stay as they are.
+// They live in state rather than a localStorage key of their own so they
+// autosave per client, ride the share link, travel in the JSON export and
+// count as captured content — everything page notes already do.
+//
+// Each note: { id, step, text, by, at }. `step` is the module id of the
+// screen it was written on; the label is resolved from the registry when
+// shown, so renaming a screen relabels its old notes instead of leaving
+// stale text in every saved session.
+
+const CALL_NOTE_MAX = 2000;
+const CALL_NAME_MAX = 60;
+
+/** Keep only well-formed notes, trimmed to size. Anything else is dropped. */
+function cleanCallNotes(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const n of list) {
+    if (!n || typeof n !== "object") continue;
+    const text = typeof n.text === "string" ? n.text.slice(0, CALL_NOTE_MAX) : "";
+    const step = typeof n.step === "string" ? n.step.slice(0, 64) : "";
+    if (!text.trim() || !step) continue;
+    out.push({
+      id: typeof n.id === "string" && n.id ? n.id.slice(0, 40) : "n" + out.length,
+      step: step,
+      text: text,
+      by: typeof n.by === "string" ? n.by.slice(0, CALL_NAME_MAX) : "",
+      at: typeof n.at === "string" ? n.at.slice(0, 40) : "",
+    });
+  }
+  return out;
+}
+
+export function callNotes(state) { return Array.isArray(state.callNotes) ? state.callNotes : []; }
+export function callNotesOn(state, moduleId) { return callNotes(state).filter((n) => n.step === moduleId); }
+export function hasCallNote(state, moduleId) { return callNotesOn(state, moduleId).length > 0; }
+
+export function addCallNote(state, step, text, by) {
+  const t = String(text || "").trim();
+  if (!t || !step) return null;
+  if (!Array.isArray(state.callNotes)) state.callNotes = [];
+  const note = {
+    id: "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    step: String(step),
+    text: t.slice(0, CALL_NOTE_MAX),
+    by: String(by || "").trim().slice(0, CALL_NAME_MAX),
+    at: new Date().toISOString(),
+  };
+  state.callNotes.push(note);
+  return note;
+}
+
+export function deleteCallNote(state, id) {
+  state.callNotes = callNotes(state).filter((n) => n.id !== id);
 }
 
 /* ── persistence ──────────────────────────────────────── */
@@ -1210,6 +1274,9 @@ export function validate(obj, mode) {
   if (obj.order && typeof obj.order === "object") s.order = obj.order;
   if (Array.isArray(obj.skipped)) s.skipped = obj.skipped;
   if (obj.notes && typeof obj.notes === "object") s.notes = obj.notes;
+  // Optional, so a session or link saved before the Notes panel existed
+  // still loads as-is, with an empty list.
+  s.callNotes = cleanCallNotes(obj.callNotes);
   if (obj.handoff && typeof obj.handoff === "object" && !Array.isArray(obj.handoff)) {
     s.handoff = obj.handoff;
   }
