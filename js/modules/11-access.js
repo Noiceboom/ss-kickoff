@@ -25,7 +25,7 @@ import { isSkipped, slot, getRows } from "../state.js";
 
 const ID = "access";
 
-export const LEADSIE_URL = "https://app.leadsie.com/connect/servicescalers/manage";
+export const LEADSIE_URL = "https://app.leadsie.com/connect/to/servicescalers/service-scalers-full-access-request";
 
 // Keys are persisted, so `key` is stable forever — renaming one orphans
 // that account's saved status.

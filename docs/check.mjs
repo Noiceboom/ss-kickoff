@@ -3440,7 +3440,7 @@ for (const m of MODULES) {
 
   const filled = S.fresh();
   const html = acc.render({ ...ctxFor(bfp, filled), num: "08" });
-  if (html.indexOf("app.leadsie.com/connect/servicescalers/manage") === -1) {
+  if (html.indexOf("app.leadsie.com/connect/to/servicescalers/service-scalers-full-access-request") === -1) {
     fail("the Leadsie link is not on the access screen");
   }
   if (/data-f="access\|owner_|data-f="access\|how_/.test(html)) {
