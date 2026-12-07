@@ -27,6 +27,11 @@ const ID = "access";
 
 export const LEADSIE_URL = "https://app.leadsie.com/connect/to/servicescalers/service-scalers-full-access-request";
 
+// The number to give when an account asks for a phone for 2FA / 2-step
+// verification while adding us. Ours, so codes land with us and not on
+// somebody's personal cell. A phone number, not a credential: it's safe here.
+export const TWOFA_PHONE = "(857) 567-4710";
+
 // Keys are persisted, so `key` is stable forever — renaming one orphans
 // that account's saved status.
 //
@@ -165,6 +170,14 @@ export default {
         '<div class="linkrow">' +
           '<code>' + esc(LEADSIE_URL) + "</code>" +
           '<button class="btn sm" data-copy="' + esc(LEADSIE_URL) + '">Copy link</button>' +
+        "</div>" +
+        '<div style="font-size:14px;color:var(--muted);margin-top:18px;line-height:1.5">' +
+          "<strong>2FA phone number.</strong> If an account asks for a " +
+          "phone number for two-factor or 2-step verification, give it this one." +
+        "</div>" +
+        '<div class="linkrow" style="margin-top:10px">' +
+          '<code>' + esc(TWOFA_PHONE) + "</code>" +
+          '<button class="btn sm" data-copy="' + esc(TWOFA_PHONE) + '">Copy number</button>' +
         "</div>" +
         '<div style="margin-top:20px">' +
           chipGroup(ID, "leadsie", "Where did it get to?", s.leadsie, LEADSIE, {

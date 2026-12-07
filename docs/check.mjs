@@ -3443,6 +3443,9 @@ for (const m of MODULES) {
   if (html.indexOf("app.leadsie.com/connect/to/servicescalers/service-scalers-full-access-request") === -1) {
     fail("the Leadsie link is not on the access screen");
   }
+  if (html.indexOf("(857) 567-4710") === -1) {
+    fail("the 2FA phone number is not on the access screen");
+  }
   if (/data-f="access\|owner_|data-f="access\|how_/.test(html)) {
     fail("access still renders an owner or how-do-we-get-it field");
   }
