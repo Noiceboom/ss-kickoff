@@ -3620,7 +3620,7 @@ for (const m of MODULES) {
     const leadAt = h.indexOf("tm-lead");
     const nextCard = h.indexOf("tm-card", leadAt + 10);
     if (h.slice(leadAt, nextCard > -1 ? nextCard : undefined).indexOf(leadName) === -1) fail(pick + ": the highlighted card is not " + leadName);
-    if (h.indexOf("Your backup when " + leadFirst + " is out of office.") === -1) fail(pick + ": " + backupName + " is not the backup");
+    if (h.indexOf("Your point of contact when " + leadFirst + " is out of office. Fully up to speed on your account.") === -1) fail(pick + ": " + backupName + " is not the backup");
     if (h.indexOf(leadName) > h.indexOf(backupName)) fail(pick + ": the account manager is not listed before the backup");
     if (team.status({ state: sp }) !== "done") fail(pick + ": picking an account manager should finish the screen");
     const ss = team.summary({ state: sp });

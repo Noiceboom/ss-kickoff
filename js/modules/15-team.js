@@ -8,7 +8,7 @@
 // A fixed team (b84): Sam, Craig and Emily. No editing on the call, no
 // skip: the screen is three cards, and the client clicks the card of the
 // account manager they want. The one picked is highlighted and moves up;
-// the other's copy becomes "your backup when <lead> is out of office".
+// the other's copy becomes "your point of contact when <lead> is out of office".
 // Nobody picked: both read the same. Click it again to unpick.
 //
 // Rows saved by the b80-b83 "Edit the team" editor (`team.ours`) are
@@ -39,7 +39,7 @@ export const AMS = [
 
 export const AM_COPY = "Your day-to-day contact. Weekly updates, the launch, and the first person to call for anything.";
 export function backupCopy(leadFirst) {
-  return "Your backup when " + leadFirst + " is out of office.";
+  return "Your point of contact when " + leadFirst + " is out of office. Fully up to speed on your account.";
 }
 
 // Slack profile photos (b81), keyed by email so someone re-added by hand on
