@@ -24,7 +24,7 @@ const COLS = [
 export const DEFAULT_TEAM = [
   { name: "Sam Preston", role: "CEO", email: "sam@servicescalers.com", photo: "assets/team/sam.jpg",
     handles: "Sets the strategy for your account, and the person to go to if anything isn't right." },
-  { name: "Craig Noonan", role: "Senior Account Manager", email: "cnoonan@servicescalers.com", photo: "assets/team/craig.jpg",
+  { name: "Craig Noonan", role: "Account Manager", email: "cnoonan@servicescalers.com", photo: "assets/team/craig.jpg",
     handles: "Your day-to-day contact. Weekly updates, the launch, and the first person to call for anything." },
   { name: "Emily Aldred", role: "Account Manager", email: "emily@servicescalers.com", photo: "assets/team/emily.jpg",
     handles: "Keeps the launch moving: access, Google Business Profile and Local Services Ads setup, and follow-ups." },
