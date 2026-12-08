@@ -3563,6 +3563,40 @@ for (const m of MODULES) {
   }
 }
 
+/* ── b79: Meet the team after the intro; intro loses two cards ── */
+{
+  if (MODULES[1].id !== "team") fail("Meet the team is not the screen straight after the intro");
+  if (DISCOVERY.some((m) => m.id === "team")) fail("Meet the team leaked onto the sales call");
+
+  const intro = MODULES.find((m) => m.id === "intro");
+  const kHtml = intro.render({ ...ctxFor(bfp, S.fresh()), num: "00" });
+  if (kHtml.indexOf("pulled off their site") > -1) fail("the kickoff intro still shows \"What we pulled off their site\"");
+  if (kHtml.indexOf("Came from a sales call") > -1 || kHtml.indexOf("data-loadjson") > -1) {
+    fail("the kickoff intro still shows \"Came from a sales call?\"");
+  }
+  const dHtml = intro.render({ ...ctxFor(bfp, S.fresh(), "discovery"), num: "00" });
+  if (dHtml.indexOf("pulled off your site") === -1) fail("the sales-call intro lost its site-stats card");
+
+  const team = MODULES.find((m) => m.id === "team");
+  const st = S.fresh();
+  if (team.status({ state: st }) !== "empty") fail("an untouched team screen is not empty");
+  if (team.summary({ state: st }) !== null) fail("an untouched team screen puts something in the readout");
+  const all = team.seeds.ours(ctxFor(bfp, st));
+  if (all.length !== 4) fail("the standard team should seed 4 roles, got " + all.length);
+  st.m.intro = { noWebsite: true };
+  const noWeb = team.seeds.ours(ctxFor(bfp, st));
+  if (noWeb.some((r) => r.role === "Websites")) fail("the team seeds a Websites role when Website is not included");
+  st.m.team = { ours: [{ name: "Emily", role: "Account manager", handles: XSS }, { name: "", role: "Paid ads" }] };
+  if (team.status({ state: st }) !== "partial") fail("a team with a missing name is not partial");
+  const sum = team.summary({ state: st });
+  if (!sum || !sum.table || sum.table.body.length !== 2 || sum.table.body[1][0] !== "To come") {
+    fail("the team summary table is wrong");
+  }
+  const tHtml = team.render({ ...ctxFor(bfp, st), num: "01" });
+  if (tHtml.indexOf(XSS) > -1) fail("a team row reaches the page un-escaped");
+  if (tHtml.indexOf("Emily") === -1) fail("the team screen does not show the people entered");
+}
+
 /* ── report ───────────────────────────────────────────── */
 
 for (const w of warns) console.log("WARN  " + w);

@@ -119,7 +119,10 @@ export default {
       '<li><span class="k">' + (i + 1) + '</span><span class="v">' + esc(m.nav) + "</span></li>"
     ).join("");
 
-    const scraped = svc || loc
+    // The site-stats card is the sales call's only (b79): on the kickoff
+    // the client has seen it already, and the services and cities screens
+    // carry the same numbers where they're actually worked on.
+    const scraped = ctx.mode !== DISCOVERY ? "" : svc || loc
       ? '<div class="card">' +
           '<div class="mlabel">' + t("scrapedLabel") + "</div>" +
           '<div class="kpis" style="margin-top:14px">' +
@@ -148,7 +151,6 @@ export default {
       scraped +
       '<div class="card"><div class="mlabel">' + t("agendaLabel") + "</div>" +
         '<ol class="olist" style="margin-top:14px">' + agenda + "</ol></div>" +
-      importCard(ctx) +
       '<div class="warn">' +
         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' +
         "<div><strong>" + t("closer") + "</strong><br>" + t("closerBody") + "</div>" +
@@ -207,32 +209,6 @@ function offerSection(ctx, t) {
 
 const ON_MARK = '<svg class="mk" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--orange)"/><path d="m7 12.5 3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const OFF_MARK = '<svg class="mk" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="var(--faint)" stroke-width="1.6"/><path d="M8 12h8" stroke="var(--faint)" stroke-width="2" stroke-linecap="round"/></svg>';
-
-/**
- * The way a sales call becomes a kickoff.
- *
- * Kickoff-only, and hidden once a handoff has landed — re-importing over
- * a kickoff already in progress would replace it wholesale, and the
- * button that does that should not be sitting there afterwards.
- */
-function importCard(ctx) {
-  if (ctx.mode === DISCOVERY || ctx.state.handoff) return "";
-  return (
-    '<div class="card">' +
-      '<div class="mlabel">Came from a sales call?</div>' +
-      '<p class="lede" style="margin-top:8px;font-size:15px">' +
-        "Load the JSON from the discovery call and everything they already told us arrives " +
-        "answered &mdash; goals, services, cities, what they&rsquo;re running now. You confirm and " +
-        "fill the gaps instead of asking it all twice." +
-      "</p>" +
-      '<label class="updrop" style="margin-top:16px">' +
-        '<input type="file" accept="application/json,.json" data-loadjson="1">' +
-        '<span class="upcta">Choose the discovery JSON</span>' +
-        '<span class="uphint">Replaces anything already captured in this kickoff.</span>' +
-      "</label>" +
-    "</div>"
-  );
-}
 
 /** What the sales call captured that this document has no screen for. */
 function handoffCard(ctx) {

@@ -38,10 +38,13 @@ import profiles from "./13-profiles.js";
 import access from "./11-access.js";
 import nextsteps from "./14-nextsteps.js";
 import readout from "./12-readout.js";
+import team from "./15-team.js";
 
 // Access comes straight after the intro (moved up from before Next steps in b74).
+// Meet the team sits between them (b79): introductions before the asks.
 export const KICKOFF = [
   intro,
+  team,
   access,
   company,
   goals,
