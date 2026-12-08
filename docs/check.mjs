@@ -3585,7 +3585,30 @@ for (const m of MODULES) {
                      "Emily Aldred", "emily@servicescalers.com"]) {
     if (html0.indexOf(who) === -1) fail("the default team does not show " + who);
   }
-  if (team.status({ state: st }) !== "done") fail("the default team should read as done");
+  if (team.status({ state: st }) !== "partial") fail("the default team with no account manager picked should be partial");
+  if (/strategy|isn.t right/i.test(html0)) fail("Sam's card still says strategy / go to him if anything isn't right");
+  if (html0.indexOf("Who&#39;s your account manager?") === -1 && html0.indexOf("Who's your account manager?") === -1) {
+    fail("the team screen has no account-manager picker");
+  }
+  if ((html0.match(/Your day-to-day contact/g) || []).length !== 2) fail("with nobody picked, Craig and Emily should read the same");
+  if (html0.indexOf("tm-lead") > -1) fail("someone is highlighted before an account manager was picked");
+  for (const [pick, leadName, backupName, leadFirst] of [["craig", "Craig Noonan", "Emily Aldred", "Craig"],
+                                                         ["emily", "Emily Aldred", "Craig Noonan", "Emily"]]) {
+    const sp = S.fresh();
+    sp.m.team = { am: pick };
+    const h = team.render({ ...ctxFor(bfp, sp), num: "01" });
+    const leadCard = h.slice(h.indexOf("tm-lead"));
+    if (h.indexOf("tm-lead") === -1 || leadCard.indexOf(leadName) === -1 || leadCard.indexOf(leadName) > leadCard.indexOf("tm-card")) {
+      // the highlighted card must be the lead's own
+      if (h.indexOf("tm-lead") === -1 || leadCard.indexOf(leadName) > 400) fail(pick + ": the highlighted card is not " + leadName);
+    }
+    if ((h.match(/tm-lead/g) || []).length !== 1) fail(pick + ": exactly one card should be highlighted");
+    if (h.indexOf("Your backup when " + leadFirst + " is out of office.") === -1) fail(pick + ": " + backupName + " is not the backup");
+    if (h.indexOf(leadName) > h.indexOf(backupName)) fail(pick + ": the account manager is not listed before the backup");
+    if (team.status({ state: sp }) !== "done") fail(pick + ": picking an account manager should finish the screen");
+    const ss = team.summary({ state: sp });
+    if (!ss.rows.length || ss.rows[0][1] !== leadName) fail(pick + ": the readout does not name the account manager");
+  }
   for (const n of ["sam", "craig", "emily"]) {
     if (html0.indexOf('src="assets/team/' + n + '.jpg"') === -1) fail("the default team is missing " + n + "'s photo");
     if (!existsSync(new URL("../assets/team/" + n + ".jpg", import.meta.url))) fail("assets/team/" + n + ".jpg is missing");
