@@ -10,7 +10,7 @@
 // contract: pure render, escaped output, no state mutation, and a
 // summary shaped the readout can consume.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
 
@@ -3586,6 +3586,10 @@ for (const m of MODULES) {
     if (html0.indexOf(who) === -1) fail("the default team does not show " + who);
   }
   if (team.status({ state: st }) !== "done") fail("the default team should read as done");
+  for (const n of ["sam", "craig", "emily"]) {
+    if (html0.indexOf('src="assets/team/' + n + '.jpg"') === -1) fail("the default team is missing " + n + "'s photo");
+    if (!existsSync(new URL("../assets/team/" + n + ".jpg", import.meta.url))) fail("assets/team/" + n + ".jpg is missing");
+  }
   const sum0 = team.summary({ state: st });
   if (!sum0 || !sum0.table || sum0.table.body.length !== 3) fail("the default team is not in the readout");
   const seeded = team.seeds.ours(ctxFor(bfp, st));
@@ -3602,6 +3606,10 @@ for (const m of MODULES) {
   const tHtml = team.render({ ...ctxFor(bfp, st), num: "01" });
   if (tHtml.indexOf(XSS) > -1) fail("a team row reaches the page un-escaped");
   if (tHtml.indexOf("Sam Preston") > -1) fail("an edited team still shows the default people");
+  st.m.team = { ours: [{ name: "X", photo: "https://evil.example/x.jpg" }, { name: "Emily Aldred", email: "Emily@ServiceScalers.com " }] };
+  const pHtml = team.render({ ...ctxFor(bfp, st), num: "01" });
+  if (pHtml.indexOf("evil.example") > -1) fail("a share link can point a team photo anywhere");
+  if (pHtml.indexOf('src="assets/team/emily.jpg"') === -1) fail("a hand-added Emily does not get her photo by email");
 }
 
 /* ── report ───────────────────────────────────────────── */

@@ -22,13 +22,26 @@ const COLS = [
 ];
 
 export const DEFAULT_TEAM = [
-  { name: "Sam Preston", role: "CEO", email: "sam@servicescalers.com",
+  { name: "Sam Preston", role: "CEO", email: "sam@servicescalers.com", photo: "assets/team/sam.jpg",
     handles: "Sets the strategy for your account, and the person to go to if anything isn't right." },
-  { name: "Craig Noonan", role: "Senior Account Manager", email: "cnoonan@servicescalers.com",
+  { name: "Craig Noonan", role: "Senior Account Manager", email: "cnoonan@servicescalers.com", photo: "assets/team/craig.jpg",
     handles: "Your day-to-day contact. Weekly updates, the launch, and the first person to call for anything." },
-  { name: "Emily Aldred", role: "Account Manager", email: "emily@servicescalers.com",
+  { name: "Emily Aldred", role: "Account Manager", email: "emily@servicescalers.com", photo: "assets/team/emily.jpg",
     handles: "Keeps the launch moving: access, Google Business Profile and Local Services Ads setup, and follow-ups." },
 ];
+
+// Slack profile photos (b81), keyed by email so someone re-added by hand on
+// an edited team still gets theirs. Only files under assets/team/ are ever
+// used: rows come from share links, and a link must not pick the image.
+const PHOTO_BY_EMAIL = {};
+DEFAULT_TEAM.forEach((p) => { PHOTO_BY_EMAIL[p.email] = p.photo; });
+const PHOTO_RE = /^assets\/team\/[a-z0-9-]+\.jpg$/;
+
+function photoFor(p) {
+  const own = String(p.photo || "");
+  if (PHOTO_RE.test(own)) return own;
+  return PHOTO_BY_EMAIL[String(p.email || "").trim().toLowerCase()] || "";
+}
 
 function defaultTeam() {
   return DEFAULT_TEAM.map((p) => ({ ...p }));
@@ -54,7 +67,9 @@ function initials(name) {
 function personCard(p) {
   return (
     '<div class="tm-card">' +
-      '<div class="tm-av" aria-hidden="true">' + esc(initials(p.name)) + "</div>" +
+      (photoFor(p)
+        ? '<img class="tm-av tm-photo" src="' + esc(photoFor(p)) + '" alt="" width="64" height="64">'
+        : '<div class="tm-av" aria-hidden="true">' + esc(initials(p.name)) + "</div>") +
       "<div>" +
         '<div class="tm-name">' + (filled(p.name) ? esc(p.name) : '<span class="tm-tbc">Name to come</span>') + "</div>" +
         (filled(p.role) ? '<div class="tm-role">' + esc(p.role) + "</div>" : "") +
