@@ -3579,60 +3579,53 @@ for (const m of MODULES) {
 
   const team = MODULES.find((m) => m.id === "team");
   const st = S.fresh();
-  // b80: Sam, Craig and Emily are the default team, shown and in the readout untouched.
   const html0 = team.render({ ...ctxFor(bfp, st), num: "01" });
   for (const who of ["Sam Preston", "sam@servicescalers.com", "Craig Noonan", "cnoonan@servicescalers.com",
                      "Emily Aldred", "emily@servicescalers.com"]) {
-    if (html0.indexOf(who) === -1) fail("the default team does not show " + who);
+    if (html0.indexOf(who) === -1) fail("the team does not show " + who);
   }
-  if (team.status({ state: st }) !== "partial") fail("the default team with no account manager picked should be partial");
-  if (/strategy|isn.t right/i.test(html0)) fail("Sam's card still says strategy / go to him if anything isn't right");
-  if (html0.indexOf("Who&#39;s your account manager?") === -1 && html0.indexOf("Who's your account manager?") === -1) {
-    fail("the team screen has no account-manager picker");
+  for (const n of ["sam", "craig", "emily"]) {
+    if (html0.indexOf('src="assets/team/' + n + '.jpg"') === -1) fail("the team is missing " + n + "'s photo");
+    if (!existsSync(new URL("../assets/team/" + n + ".jpg", import.meta.url))) fail("assets/team/" + n + ".jpg is missing");
   }
+  // b84: no lede, no skip, no picker buttons, no editor, no "Senior".
+  if (/Senior/i.test(html0)) fail("someone on the team is still Senior");
+  if ((html0.match(/>Account Manager</g) || []).length !== 2) fail("Craig and Emily should both be Account Manager");
+  if (/strategy|isn.t right/i.test(html0)) fail("Sam's card still says strategy / anything isn't right");
+  for (const gone of ["The people working on your account", "data-skip=", "account manager?", "data-row=", "data-seedrows=", "Edit the team"]) {
+    if (html0.indexOf(gone) > -1) fail("the team screen still has: " + gone);
+  }
+  if (team.skippable) fail("the team screen is still skippable");
+  // the cards are the picker: Craig's and Emily's, not Sam's
+  if (html0.indexOf('data-chip="team|am|craig"') === -1 || html0.indexOf('data-chip="team|am|emily"') === -1) {
+    fail("Craig's and Emily's cards are not clickable choices");
+  }
+  if ((html0.match(/data-chip="team\|am\|/g) || []).length !== 2) fail("only the two account managers' cards should be clickable");
+  if (team.status({ state: st }) !== "partial") fail("no account manager picked should be partial");
   if ((html0.match(/Your day-to-day contact/g) || []).length !== 2) fail("with nobody picked, Craig and Emily should read the same");
   if (html0.indexOf("tm-lead") > -1) fail("someone is highlighted before an account manager was picked");
+
+  // old editor rows in a saved session are ignored
+  const old = S.fresh();
+  old.m.team = { ours: [{ name: "Sam Preston", role: "CEO", handles: "Sets the strategy" }, { name: "Craig Noonan", role: "Senior Account Manager" }] };
+  const oldHtml = team.render({ ...ctxFor(bfp, old), num: "01" });
+  if (/Senior|strategy/.test(oldHtml)) fail("rows saved by the old team editor still show");
+
   for (const [pick, leadName, backupName, leadFirst] of [["craig", "Craig Noonan", "Emily Aldred", "Craig"],
                                                          ["emily", "Emily Aldred", "Craig Noonan", "Emily"]]) {
     const sp = S.fresh();
     sp.m.team = { am: pick };
     const h = team.render({ ...ctxFor(bfp, sp), num: "01" });
-    const leadCard = h.slice(h.indexOf("tm-lead"));
-    if (h.indexOf("tm-lead") === -1 || leadCard.indexOf(leadName) === -1 || leadCard.indexOf(leadName) > leadCard.indexOf("tm-card")) {
-      // the highlighted card must be the lead's own
-      if (h.indexOf("tm-lead") === -1 || leadCard.indexOf(leadName) > 400) fail(pick + ": the highlighted card is not " + leadName);
-    }
     if ((h.match(/tm-lead/g) || []).length !== 1) fail(pick + ": exactly one card should be highlighted");
+    const leadAt = h.indexOf("tm-lead");
+    const nextCard = h.indexOf("tm-card", leadAt + 10);
+    if (h.slice(leadAt, nextCard > -1 ? nextCard : undefined).indexOf(leadName) === -1) fail(pick + ": the highlighted card is not " + leadName);
     if (h.indexOf("Your backup when " + leadFirst + " is out of office.") === -1) fail(pick + ": " + backupName + " is not the backup");
     if (h.indexOf(leadName) > h.indexOf(backupName)) fail(pick + ": the account manager is not listed before the backup");
     if (team.status({ state: sp }) !== "done") fail(pick + ": picking an account manager should finish the screen");
     const ss = team.summary({ state: sp });
     if (!ss.rows.length || ss.rows[0][1] !== leadName) fail(pick + ": the readout does not name the account manager");
   }
-  for (const n of ["sam", "craig", "emily"]) {
-    if (html0.indexOf('src="assets/team/' + n + '.jpg"') === -1) fail("the default team is missing " + n + "'s photo");
-    if (!existsSync(new URL("../assets/team/" + n + ".jpg", import.meta.url))) fail("assets/team/" + n + ".jpg is missing");
-  }
-  const sum0 = team.summary({ state: st });
-  if (!sum0 || !sum0.table || sum0.table.body.length !== 3) fail("the default team is not in the readout");
-  const seeded = team.seeds.ours(ctxFor(bfp, st));
-  if (seeded.length !== 3 || seeded[0].name !== "Sam Preston") fail("Edit the team does not start from the default three");
-  seeded[0].name = "changed";
-  if (team.seeds.ours(ctxFor(bfp, st))[0].name !== "Sam Preston") fail("editing the seed mutated the default team");
-
-  st.m.team = { ours: [{ name: "Emily Aldred", role: "Account Manager", email: XSS, handles: XSS }, { name: "", role: "Paid ads" }] };
-  if (team.status({ state: st }) !== "partial") fail("a team with a missing name is not partial");
-  const sum = team.summary({ state: st });
-  if (!sum || !sum.table || sum.table.body.length !== 2 || sum.table.body[1][0] !== "To come") {
-    fail("the team summary table is wrong");
-  }
-  const tHtml = team.render({ ...ctxFor(bfp, st), num: "01" });
-  if (tHtml.indexOf(XSS) > -1) fail("a team row reaches the page un-escaped");
-  if (tHtml.indexOf("Sam Preston") > -1) fail("an edited team still shows the default people");
-  st.m.team = { ours: [{ name: "X", photo: "https://evil.example/x.jpg" }, { name: "Emily Aldred", email: "Emily@ServiceScalers.com " }] };
-  const pHtml = team.render({ ...ctxFor(bfp, st), num: "01" });
-  if (pHtml.indexOf("evil.example") > -1) fail("a share link can point a team photo anywhere");
-  if (pHtml.indexOf('src="assets/team/emily.jpg"') === -1) fail("a hand-added Emily does not get her photo by email");
 }
 
 /* ── report ───────────────────────────────────────────── */

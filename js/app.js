@@ -881,7 +881,8 @@ document.addEventListener("click", (e) => {
     return;
   }
 
-  if ((el = t.closest("[data-chip]"))) {
+  // A link inside a clickable card (an email on a team card) is just a link.
+  if (!t.closest("a[href]") && (el = t.closest("[data-chip]"))) {
     const [mod, key, val] = el.getAttribute("data-chip").split("|");
     if (mod === "services" && key === "trades") {
       // Seed from what's on screen, not from what's stored: the first
@@ -1428,6 +1429,14 @@ document.addEventListener("keydown", (e) => {
   // Cmd/Ctrl+Enter inside it adds the note rather than jumping to the
   // screen's own note box below.
   if (e.key === "Escape" && ntIsOpen()) { e.preventDefault(); ntOpen(false); return; }
+  // A card that works as a choice (Meet the team) answers Enter and Space
+  // the way a real button would.
+  if ((e.key === "Enter" || e.key === " ") && a && a.getAttribute &&
+      a.getAttribute("role") === "button" && a.hasAttribute("data-chip")) {
+    e.preventDefault();
+    a.click();
+    return;
+  }
   if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && a && (a.id === "nt-text" || a.id === "nt-name")) {
     e.preventDefault();
     ntAdd();

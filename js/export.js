@@ -65,6 +65,8 @@ const STRUCTURAL = {
   locations: { exact: ["on", "off", "excluded", "prio", "added", "base", "radius"], prefix: [] },
   marketing: { exact: ["chan"], prefix: ["rate_", "vol_", "note_"] },
   access: { exact: ["extra", "custom"], prefix: ["status_"] },
+  // Rows from the b80-b83 team editor. The team is fixed now; only `am` counts.
+  team: { exact: ["ours"], prefix: [] },
 };
 
 function plainFields(moduleId, slot) {
