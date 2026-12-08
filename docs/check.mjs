@@ -3579,14 +3579,21 @@ for (const m of MODULES) {
 
   const team = MODULES.find((m) => m.id === "team");
   const st = S.fresh();
-  if (team.status({ state: st }) !== "empty") fail("an untouched team screen is not empty");
-  if (team.summary({ state: st }) !== null) fail("an untouched team screen puts something in the readout");
-  const all = team.seeds.ours(ctxFor(bfp, st));
-  if (all.length !== 4) fail("the standard team should seed 4 roles, got " + all.length);
-  st.m.intro = { noWebsite: true };
-  const noWeb = team.seeds.ours(ctxFor(bfp, st));
-  if (noWeb.some((r) => r.role === "Websites")) fail("the team seeds a Websites role when Website is not included");
-  st.m.team = { ours: [{ name: "Emily", role: "Account manager", handles: XSS }, { name: "", role: "Paid ads" }] };
+  // b80: Sam, Craig and Emily are the default team, shown and in the readout untouched.
+  const html0 = team.render({ ...ctxFor(bfp, st), num: "01" });
+  for (const who of ["Sam Preston", "sam@servicescalers.com", "Craig Noonan", "cnoonan@servicescalers.com",
+                     "Emily Aldred", "emily@servicescalers.com"]) {
+    if (html0.indexOf(who) === -1) fail("the default team does not show " + who);
+  }
+  if (team.status({ state: st }) !== "done") fail("the default team should read as done");
+  const sum0 = team.summary({ state: st });
+  if (!sum0 || !sum0.table || sum0.table.body.length !== 3) fail("the default team is not in the readout");
+  const seeded = team.seeds.ours(ctxFor(bfp, st));
+  if (seeded.length !== 3 || seeded[0].name !== "Sam Preston") fail("Edit the team does not start from the default three");
+  seeded[0].name = "changed";
+  if (team.seeds.ours(ctxFor(bfp, st))[0].name !== "Sam Preston") fail("editing the seed mutated the default team");
+
+  st.m.team = { ours: [{ name: "Emily Aldred", role: "Account Manager", email: XSS, handles: XSS }, { name: "", role: "Paid ads" }] };
   if (team.status({ state: st }) !== "partial") fail("a team with a missing name is not partial");
   const sum = team.summary({ state: st });
   if (!sum || !sum.table || sum.table.body.length !== 2 || sum.table.body[1][0] !== "To come") {
@@ -3594,7 +3601,7 @@ for (const m of MODULES) {
   }
   const tHtml = team.render({ ...ctxFor(bfp, st), num: "01" });
   if (tHtml.indexOf(XSS) > -1) fail("a team row reaches the page un-escaped");
-  if (tHtml.indexOf("Emily") === -1) fail("the team screen does not show the people entered");
+  if (tHtml.indexOf("Sam Preston") > -1) fail("an edited team still shows the default people");
 }
 
 /* ── report ───────────────────────────────────────────── */

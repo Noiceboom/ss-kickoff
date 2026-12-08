@@ -862,3 +862,5 @@ span.nt-pg{cursor:default}
 .tm-role{font-family:"OSCondensed",sans-serif;font-weight:800;font-size:11px;letter-spacing:1.4px;
   text-transform:uppercase;color:var(--orange);margin-top:3px}
 .tm-what{font-size:14px;color:var(--muted);line-height:1.45;margin-top:6px}
+.tm-mail{display:inline-block;font-size:13px;color:var(--char);margin-top:5px;text-decoration:underline;
+  text-underline-offset:2px;word-break:break-all}
