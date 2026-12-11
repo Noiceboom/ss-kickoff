@@ -298,7 +298,9 @@ function callTasksBlock(ctx) {
   if (!lists.length) return "";
   return lists.map(function ([label, list]) {
     return '<div class="card"><div class="mlabel">' + esc(label) + " (" + list.length + ")</div>" +
-      '<div style="font-size:14px;color:var(--muted);margin-top:5px">From the Notes panel. Kept out of the client recap.</div>' +
+      '<div style="font-size:14px;color:var(--muted);margin-top:5px">' + (label === "Tasks for the client"
+        ? "From the Notes panel. The client sees these as homework on Next steps."
+        : "From the Notes panel. Kept out of the client recap.") + "</div>" +
       '<ol style="margin:14px 0 0;padding-left:22px">' +
       list.map(function (n) {
         const st = stampOf(n);

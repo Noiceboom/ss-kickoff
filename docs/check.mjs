@@ -2628,6 +2628,47 @@ for (const m of MODULES) {
     }
   }
 
+  // b111: Next steps is the road to launch, not the revenue plan
+  {
+    const ns = MODULES.find((m) => m.id === "nextsteps");
+    const st = S.fresh();
+    const html = ns.render({ ...ctxFor(bfp, st), num: "11" });
+    for (const gone of ["Where you are", "What winning looks like", "What your numbers add up to", "Leads by channel", 'class="nsfun']) {
+      if (html.indexOf(gone) > -1) fail(`Next steps still shows the revenue plan: "${gone}"`);
+    }
+    for (const want of ['data-f="nextsteps|launchDate"', 'data-f="nextsteps|launchTime"', 'data-act="nextsteps|week"',
+      "The journey to launch", "What we&rsquo;re doing for you", "Your homework", "Launch call. We switch everything on together."]) {
+      if (html.indexOf(want) < 0) fail(`Next steps is missing ${want}`);
+    }
+    if (html.indexOf("<h3>Google Ads</h3>") < 0 || html.indexOf("<h3>Website</h3>") < 0) fail("Next steps does not list the work for services in the plan");
+    if (html.indexOf("<h3>Meta</h3>") > -1) fail("Next steps lists work for Meta when Meta is out of the plan");
+
+    // homework: a client task from the Notes panel shows, a task for us does not
+    S.addCallNote(st, "brand", "Send us the truck wrap files", "Sam", "task-client");
+    S.addCallNote(st, "access", "Chase the old agency for the Ads login", "Sam", "task-us");
+    st.m.ads = { budgetGads: "4000" };
+    const h2 = ns.render({ ...ctxFor(bfp, st), num: "11" });
+    if (h2.indexOf("Send us the truck wrap files") < 0) fail("a client task from the Notes panel is not in the homework");
+    if (h2.indexOf("Chase the old agency") > -1) fail("a task for us leaked into the client's homework");
+    if (h2.indexOf("Launch at $4,000 a month in ad spend.") < 0) fail("the Google Ads work does not pick up its budget from Ads");
+
+    let sum = ns.summary({ ...ctxFor(bfp, st), num: "11" });
+    const hw = (sum.rows.find((r) => r[0] === "Your homework") || [])[1] || "";
+    if (hw.indexOf("1. Send us the truck wrap files") !== 0) fail("the readout's homework does not lead with the client task");
+    if (!sum.open.some((o) => o.what === "Launch call")) fail("no open item while the launch call is not booked");
+    if (sum.table.body.length !== 5) fail("the journey to launch should have 5 steps, has " + sum.table.body.length);
+    if (ns.status(ctxFor(bfp, st)) === "done") fail("Next steps reads done before the launch call is booked");
+
+    st.m.nextsteps = { launchDate: "2026-12-18", launchTime: "13:00" };
+    sum = ns.summary({ ...ctxFor(bfp, st), num: "11" });
+    const lc = (sum.rows.find((r) => r[0] === "Launch call") || [])[1];
+    if (lc !== "Friday, Dec 18 at 1pm") fail(`the launch call read out as "${lc}"`);
+    if (sum.open.some((o) => o.what === "Launch call")) fail("the launch-call open item stayed after booking");
+    if (ns.status(ctxFor(bfp, st)) !== "done") fail("Next steps is not done once the launch call is booked");
+    const wk = S.fresh(); ns.act(wk, "week");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test((wk.m.nextsteps || {}).launchDate || "")) fail("\"A week from today\" did not set a launch date");
+  }
+
   // b110: the Website page, after Ads, only when Website is in the plan
   {
     const ids = MODULES.map((m) => m.id);

@@ -541,6 +541,8 @@ function ntAdd() {
   const name = guardSecret(nameEl.value) ? "" : nameEl.value;
   S.addCallNote(R.state, R.state.step, text, name, NT.kind);
   box.value = "";
+  // Next steps lists client tasks as homework: redraw it if it's open.
+  if (R.state.step === "nextsteps") render();
   renderNotes();
   renderPills();       // a noted screen counts as captured
   queueSave();
@@ -550,6 +552,7 @@ function ntAdd() {
 function ntDelete(id) {
   if (!window.confirm("Delete this note?")) return;
   S.deleteCallNote(R.state, id);
+  if (R.state.step === "nextsteps") render();
   renderNotes();
   renderPills();
   queueSave();
