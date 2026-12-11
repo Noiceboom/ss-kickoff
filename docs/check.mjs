@@ -3573,6 +3573,7 @@ for (const m of MODULES) {
   if (kHtml.indexOf("arms and legs") === -1 || kHtml.indexOf("inside the vehicle") === -1) {
     fail("the kickoff intro lost its roller-coaster headline");
   }
+  if (kHtml.indexOf("strapped in") > -1) fail("the kickoff hero still has the line under the headline");
   if (kHtml.indexOf("Craig Noonan") === -1 || kHtml.indexOf('data-chip="team|am|emily"') === -1) {
     fail("the kickoff intro does not show the team cards");
   }

@@ -47,6 +47,10 @@ export const OFFER = [
 // nothing at all about "the order we build them in", which presumes a
 // build nobody has agreed to.
 
+// The sales call's line under its headline. The kickoff hero is the
+// headline alone (b87), so this has no kickoff wording.
+const DISCOVERY_LEDE = "through the whole picture: where the business is now, where you want it to get to, who you're up against, and which services and areas actually matter. Nothing here is required — anything we don't get to, we just don't get to.";
+
 export const COPY = {
   eyebrow: {
     kickoff: "Kickoff call",
@@ -56,10 +60,6 @@ export const COPY = {
   headline: {
     kickoff: "Please keep your arms and legs <span class=\"g\">inside the vehicle</span> at all times.",
     discovery: "Before we pitch anything, <span class=\"g\">we understand the business.</span>",
-  },
-  lede: {
-    kickoff: "is strapped in. First you meet the crew, then we ride every stop below in order. Anything we don't get to lands in the recap as an open item, so nobody gets left at the station.",
-    discovery: "through the whole picture: where the business is now, where you want it to get to, who you're up against, and which services and areas actually matter. Nothing here is required — anything we don't get to, we just don't get to.",
   },
   agendaLabel: { kickoff: "The order we'll go in", discovery: "What we'll cover" },
   agendaSub: {
@@ -151,15 +151,13 @@ export default {
     // nothing is drawn there.
     const team = modules.filter((m) => m.embedIn === ID).map((m) => m.render({ ...ctx, embedded: true })).join("");
 
-    const lede = ctx.mode === DISCOVERY
-      ? "We're running " + who + " " + t("lede")
-      : (c.name ? esc(c.name) : "This client") + " " + t("lede");
+    const lede = ctx.mode === DISCOVERY ? "We're running " + who + " " + DISCOVERY_LEDE : "";
 
     return (
       '<div class="khero">' +
         '<div class="eyebrow">' + t("eyebrow") + (c.name ? " &middot; " + esc(c.name) : "") + "</div>" +
         "<h1>" + t("headline") + "</h1>" +
-        "<p>" + lede + "</p>" +
+        (lede ? "<p>" + lede + "</p>" : "") +
       "</div>" +
       team +
       orderPanel(agendaMods, t) +
