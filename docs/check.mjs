@@ -2628,6 +2628,25 @@ for (const m of MODULES) {
     }
   }
 
+  // b109: Services asks about pricing on the kickoff, not on the sales call
+  {
+    const svc = MODULES.find((m) => m.id === "services");
+    const kh = svc.render(ctxFor(bfp, S.fresh()));
+    if (kh.indexOf('data-chip="services|pricingOk|yes"') < 0) fail("Services does not ask about pricing");
+    if (kh.indexOf('data-putfile="services|pricingFile"') < 0) fail("Services has no pricing guide upload");
+    if (kh.indexOf('data-f="services|pricingLink"') < 0) fail("Services has no pricing guide link");
+    const dh = svc.render({ ...ctxFor(bfp, S.fresh()), mode: "discovery" });
+    if (dh.indexOf("pricingOk") > -1) fail("the sales call asks about pricing");
+    const ps = S.fresh();
+    ps.m.services = { pricingOk: "from" };
+    let sum = svc.summary(ctxFor(bfp, ps));
+    if (!sum.rows.some((r) => r[0] === "Pricing")) fail("the readout dropped the pricing answer");
+    if (!sum.open.some((o) => o.what === "Pricing guide")) fail("no open item for a missing pricing guide");
+    ps.m.services.pricingLink = "https://drive.google.com/prices";
+    sum = svc.summary(ctxFor(bfp, ps));
+    if (sum.open.some((o) => o.what === "Pricing guide")) fail("a pricing link did not settle the open item");
+  }
+
   // b102: the Ads page follows the services in the plan
   {
     if (!MODULES.some((m) => m.id === "ads")) fail("the kickoff lost the Ads page");
@@ -3045,7 +3064,17 @@ for (const m of MODULES) {
     const kickIds = new Set(MODULES.map((m) => m.id));
     const shared = DISCOVERY.map((m) => m.id).filter((id) => kickIds.has(id));
     const sharedUploads = shared.filter(takesUpload);
-    const unexpected = sharedUploads.filter((id) => id !== "transcript");
+    // b109: Services' pricing-guide upload is drawn on the kickoff only (the
+    // sales call never renders it — pinned in the b109 block), under a key
+    // that did not exist before b52, so nothing old can share its slot.
+    const KICKOFF_ONLY_UPLOAD = { services: "pricingFile" };
+    const unexpected = sharedUploads.filter((id) => id !== "transcript" && !KICKOFF_ONLY_UPLOAD[id]);
+    {
+      const svcD = DISCOVERY.find((m) => m.id === "services");
+      if (svcD && svcD.render({ ...ctxFor(bfp, S.fresh()), mode: "discovery" }).indexOf("data-putfile=") > -1) {
+        fail("the sales call's Services screen shows an upload — its files would share the kickoff's slot");
+      }
+    }
     if (unexpected.length) {
       fail(`"${unexpected.join(", ")}" is in both documents and takes uploads — the kickoff's ` +
         "bare file scope now collides with it; scope both documents or move the upload");

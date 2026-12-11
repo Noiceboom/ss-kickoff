@@ -13,7 +13,8 @@
 // between two screens to say "that one's important" was a step nobody
 // needed.
 
-import { sectionHeadFor, skipRow, field, esc, ICON } from "../ui.js";
+import { sectionHeadFor, skipRow, field, chipGroup, upload, filled, esc, ICON } from "../ui.js";
+import { humanSize, MAX_MB } from "../assets.js";
 import { sayer } from "../modes.js";
 import {
   isSkipped, slot, svcState, serviceUniverse, onServices,
@@ -262,6 +263,40 @@ function orderCard(ctx) {
 
 /* ── module ───────────────────────────────────────────── */
 
+/* ── b109: will they show prices? ──────────────────────── */
+
+const PRICING = [
+  { value: "yes", label: "Yes, show prices" },
+  { value: "from", label: "“Starting at” only" },
+  { value: "no", label: "No pricing" },
+  { value: "unsure", label: "Needs to think" },
+];
+
+function pricingCard(ctx) {
+  const s = slot(ctx.state, ID);
+  return (
+    '<div class="card">' +
+      '<div class="mlabel">Pricing</div>' +
+      chipGroup(ID, "pricingOk", "Are they willing to put prices on their services?", s.pricingOk, PRICING, {
+        help: "Prices on the site and in ads put off tyre-kickers and lift the leads that do call. “Starting at” is the usual middle ground.",
+      }) +
+      '<div class="fields one" style="margin-top:16px">' +
+        upload(ID, "pricingFile", "Pricing guide", s.pricingFile, {
+          accept: ".pdf,.xls,.xlsx,.csv,.doc,.docx,image/*",
+          cta: "Choose the pricing guide",
+          hint: "PDF, spreadsheet or photo · up to " + MAX_MB + "MB",
+          sizeLabel: s.pricingFile ? humanSize(s.pricingFile.size) : "",
+          help: "Held on this machine only. It does not travel with the share link, so add a link too if others need it.",
+        }) +
+        field(ID, "pricingLink", "Or a link to it", s.pricingLink || "", {
+          placeholder: "https://drive.google.com/…",
+          help: "Google Drive, Dropbox, their price book in ServiceTitan.",
+        }) +
+      "</div>" +
+    "</div>"
+  );
+}
+
 export default {
   id: ID,
   nav: "Services",
@@ -281,7 +316,8 @@ export default {
       skipRow(ID, isSkipped(ctx.state, ID)) +
       industryCard(ctx) +
       servicesCard(ctx) +
-      orderCard(ctx)
+      orderCard(ctx) +
+      (ctx.mode === "discovery" ? "" : pricingCard(ctx))
     );
   },
 
@@ -355,7 +391,17 @@ export default {
     const added = selected.filter((x) => x.source === "added");
     if (added.length) rows.push(["Added on the call", added.map((x) => x.name).join(", ")]);
 
+    const sv = ctx.state.m[ID] || {};
+    const pick = PRICING.find((o) => o.value === sv.pricingOk);
+    if (pick) rows.push(["Pricing", pick.label]);
+    if (sv.pricingFile) rows.push(["Pricing guide", sv.pricingFile.name + " (" + humanSize(sv.pricingFile.size) + ")"]);
+    if (filled(sv.pricingLink)) rows.push(["Pricing guide link", sv.pricingLink]);
+
     const open = [];
+    if ((sv.pricingOk === "yes" || sv.pricingOk === "from") && !sv.pricingFile && !filled(sv.pricingLink)) {
+      open.push({ what: "Pricing guide", detail: "Happy to show prices, but we don't have them yet",
+        ask: "Send us your pricing guide or price list so we can add prices to your services." });
+    }
     if (!trades.length) open.push({ what: "Industry", detail: "No trade picked — the service list is whatever the scrape found" });
     if (b[""].length) {
       open.push({
