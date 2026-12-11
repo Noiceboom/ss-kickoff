@@ -21,7 +21,6 @@ import intro from "./00-intro.js";
 import company from "./01-company.js";
 import goals from "./02-goals.js";
 import marketing from "./03-marketing.js";
-import competitors from "./04-competitors.js";
 
 // The sales call keeps these four as they were. Same ids, same state keys,
 // different screens — see js/modules/discovery/.
@@ -42,6 +41,7 @@ import team from "./15-team.js";
 
 // Access comes straight after the intro (moved up from before Next steps in b74).
 // Meet the team (b79) is drawn on the intro page since b86 (embedIn).
+// Competitors (was drawn inside Marketing now) left the kickoff in b99.
 export const KICKOFF = [
   intro,
   team,
@@ -49,7 +49,7 @@ export const KICKOFF = [
   company,
   goals,
   marketing,
-  competitors,
+  // competitors: dropped from the kickoff in b99 (the sales call keeps its own)
   services,
   locations,
   brand,

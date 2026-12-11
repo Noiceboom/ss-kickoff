@@ -331,9 +331,7 @@ const UNSAFE_FOR_A_PROSPECT = [
   // 03 marketing
   "Including the freelancer nobody counts as an agency",
   "the history doesn't come with us",
-  "This is the sentence that tells you how to keep them",
   // 04 competitors
-  "Threat level is their read, not ours",
   // 01 company
   "whether they can approve spend without asking anyone",
 ];
@@ -1433,7 +1431,7 @@ for (const m of MODULES) {
       rich.m.marketing = { chan: ["seo"], rate_seo: "good", vol_seo: "40" };
       rich.m.locations = { base: "Kansas City, MO", radius: 30 };
       rich.m.brand = { logoStatus: "raster", photoStatus: "none" };
-      rich.skipped = ["competitors"];
+      rich.skipped = ["company"];
       {
         // Long enough to cross the talk-share threshold, so that pin is
         // exercised rather than warned about.
@@ -1458,7 +1456,7 @@ for (const m of MODULES) {
         };
       }
       rich.notes["goals:_page"] = "Wants off the pay-per-lead treadmill.";
-      rich.notes["competitors:_page"] = "Didn't get to it.";
+      rich.notes["company:_page"] = "Didn't get to it.";
       S.addCallNote(rich, "marketing", "Angi spend is $3.5K for 25 leads", "Sam");
       S.addCallNote(rich, "access", "Send Leadsie link to the GM", "Sam", "task-us");
       S.addCallNote(rich, "brand", "Send us the vector logo", "Sam", "task-client");
@@ -1553,11 +1551,11 @@ for (const m of MODULES) {
 
       // rows must reach the Markdown as rows, not as "[object Object]"
       const comp = S.fresh();
-      comp.m.competitors = { rows: [{ name: "Roto-Rooter", why: "Owns the map pack", threat: "biggest" }] };
+      comp.m.access = { custom: [{ account: "Roto-Rooter Listings", status: "pending", note: "Owns the map pack" }] };
       const compMd = readout.exports(ctxFor(bfp, comp)).md();
       if (/\[object Object\]/.test(compMd)) fail("the Markdown stringified a structured value");
-      for (const want of ["Roto-Rooter", "Owns the map pack", "Biggest threat"]) {
-        if (compMd.indexOf(want) === -1) fail(`the Markdown dropped "${want}" from the competitor roster`);
+      for (const want of ["Roto-Rooter Listings", "Owns the map pack", "Pending"]) {
+        if (compMd.indexOf(want) === -1) fail(`the Markdown dropped "${want}" from an added access account`);
       }
 
       const md = api.md();
@@ -2631,30 +2629,13 @@ for (const m of MODULES) {
     }
   }
 
-  // Competitors — roster and notes, nothing else
-  const cp = kick("competitors");
-  for (const gone of ["losesTo", "cantMatch", "takeShare"]) {
-    if (cp.keys.has(gone)) fail(`kickoff/competitors still asks "${gone}"`);
-  }
-  if (!cp.keys.has("rows")) fail("kickoff/competitors lost its roster");
+  // b99: competitors and "what they've learned the hard way" are off the kickoff
+  if (MODULES.some((m) => m.id === "competitors")) fail("competitors is back on the kickoff");
+  if (!DISCOVERY.some((m) => m.id === "competitors")) fail("the sales call lost its competitors screen");
   {
-    // A screen has to be completable from what it still asks. CORE listing
-    // fields the screen no longer renders left a filled roster stuck on
-    // "partial" for ever.
-    const filledCp = S.fresh();
-    filledCp.m.competitors = { rows: [{ name: "Roto-Rooter", why: "Owns the map pack" }] };
-    const cpMod = MODULES.find((m) => m.id === "competitors");
-    const st = cpMod.status(ctxFor(bfp, filledCp));
-    if (st !== "done") fail(`competitors reads "${st}" with a roster filled in — it can never complete`);
-
-    // …and a row nobody typed in is not a competitor. statusFor sees a
-    // non-empty array and calls it answered, so pressing Add once used to
-    // complete the screen.
-    for (const rows of [[{}], [{ name: "   " }], [{}, {}]]) {
-      const blank = S.fresh();
-      blank.m.competitors = { rows };
-      const got = cpMod.status(ctxFor(bfp, blank));
-      if (got === "done") fail(`competitors reads "done" with ${rows.length} empty row(s)`);
+    const mk = kick("marketing");
+    for (const gone of ["worked", "burned", "wontTouch"]) {
+      if (mk.keys.has(gone)) fail(`kickoff/marketing still asks "${gone}"`);
     }
   }
 

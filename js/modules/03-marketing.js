@@ -64,7 +64,8 @@ export const COPY = {
   },
 };
 
-const CORE = ["chanAny", "worked", "burned"];
+// b99: the "learned the hard way" card is gone; picking channels is the answer.
+const CORE = ["chanAny"];
 
 /** Per-channel keys, kept flat so they ride the field kit unchanged. */
 const rateKey = (id) => "rate_" + id;
@@ -250,25 +251,6 @@ export default {
               help: "One per line — commas stay part of the name. Anything not in the list above.",
             }) +
           "</div>" +
-        "</div>" +
-      "</div>" +
-
-      '<div class="card">' +
-        '<div class="mlabel">' + t("learnedLabel") + "</div>" +
-        '<div class="fields one" style="margin-top:16px">' +
-          field(ID, "worked", t("workedField"), v("worked"), {
-            type: "longtext",
-            placeholder: "Word of mouth and the van. Everything else has been a coin flip.",
-          }) +
-          field(ID, "burned", t("burnedField"), v("burned"), {
-            type: "longtext",
-            placeholder: "Paid an agency $4k a month for a year and never saw a report.",
-            help: t("burned"),
-          }) +
-          field(ID, "wontTouch", t("wontTouchField"), v("wontTouch"), {
-            type: "longtext",
-            placeholder: "Won't go near shared leads again.",
-          }) +
         "</div>" +
       "</div>"
     );
