@@ -47,11 +47,12 @@ export const CORE_ACCOUNTS = [
   { key: "web", label: "Website", note: "Admin on whatever the site runs on." },
   { key: "host", label: "Hosting", note: "Who controls the hosting account. Often not the same person as the site." },
   { key: "meta", label: "Meta", note: "Partner access to the Business Manager, not a personal page invite." },
+  // b91: moved up from "Anything else in play" — needed on nearly every account.
+  { key: "gbp", label: "Google Business Profile", note: "Manager access. Worth grabbing when local is in play." },
+  { key: "dns", label: "Domain / DNS registrar", note: "Often the web guy from 2016. This one takes weeks." },
 ];
 
 export const EXTRA_ACCOUNTS = [
-  { key: "gbp", label: "Google Business Profile", note: "Manager access. Worth grabbing when local is in play." },
-  { key: "dns", label: "Domain / DNS registrar", note: "Often the web guy from 2016. This one takes weeks." },
   { key: "calls", label: "Call tracking", note: "CallRail or similar, if they already run one." },
   { key: "reviews", label: "Review platform", note: "Whatever sends the review requests, if anything." },
   { key: "email", label: "Email / sending domain", note: "Who can add DNS records for sending." },
@@ -83,7 +84,10 @@ const LEADSIE = [
   { value: "done", label: "All connected" },
 ];
 
-const STATUS_OPTIONS = [{ value: "", label: "—" }].concat(STATUSES);
+// b91: no N/A on screen. A doc that saved "na" still reads it in the
+// readout (statusLabel below looks through the full list).
+const PICK = STATUSES.filter((x) => x.value !== "na");
+const STATUS_OPTIONS = [{ value: "", label: "—" }].concat(PICK);
 
 function statusLabel(v) {
   const hit = STATUSES.filter((s) => s.value === v)[0];
@@ -103,24 +107,28 @@ function touchedRows(state) {
 
   CORE.concat(EXTRA.filter((a) => extrasOn(s).indexOf(a.key) > -1)).forEach((a) => {
     const status = s["status_" + a.key] || "";
-    if (filled(status)) out.push({ label: a.label, status: status });
+    const note = s["note_" + a.key] || "";
+    if (filled(status) || filled(note)) out.push({ label: a.label, status: status, note: note });
   });
 
   (Array.isArray(s.custom) ? s.custom : []).forEach((r) => {
-    if (filled(r.account) || filled(r.status)) {
-      out.push({ label: r.account || "Unnamed account", status: r.status || "" });
+    if (filled(r.account) || filled(r.status) || filled(r.note)) {
+      out.push({ label: r.account || "Unnamed account", status: r.status || "", note: r.note || "" });
     }
   });
 
   return out;
 }
 
-function card(a, value) {
+function card(a, value, note) {
   return (
-    '<div class="item">' +
+    '<div class="item acc">' +
       "<h3>" + esc(a.label) + "</h3>" +
       '<div style="font-size:13px;color:var(--muted);margin-top:6px;line-height:1.45">' + esc(a.note) + "</div>" +
-      '<div style="margin-top:14px">' + statusPicker(ID, "status_" + a.key, value) + "</div>" +
+      '<div style="margin-top:14px">' + statusPicker(ID, "status_" + a.key, value, PICK) + "</div>" +
+      '<div class="accnote">' +
+        field(ID, "note_" + a.key, "Notes", note, { placeholder: "Who has it, what's in the way…" }) +
+      "</div>" +
     "</div>"
   );
 }
@@ -204,7 +212,7 @@ export default {
           "Anything left on Pending or Blocked is what holds up launch, so it goes straight " +
           "into the readout as an action." +
         "</div>" +
-        '<div class="grid">' + CORE.map((a) => card(a, v("status_" + a.key))).join("") + "</div>" +
+        '<div class="grid">' + CORE.map((a) => card(a, v("status_" + a.key), v("note_" + a.key))).join("") + "</div>" +
       "</div>" +
 
       '<div class="card">' +
@@ -215,7 +223,7 @@ export default {
         '<div class="pickgrid">' + EXTRA.map((a) => extraTile(a, on.indexOf(a.key) > -1)).join("") + "</div>" +
         (chosen.length
           ? '<div class="grid" style="margin-top:22px">' +
-              chosen.map((a) => card(a, v("status_" + a.key))).join("") +
+              chosen.map((a) => card(a, v("status_" + a.key), v("note_" + a.key))).join("") +
             "</div>"
           : "") +
       "</div>" +
@@ -229,6 +237,7 @@ export default {
           rowGroup(ID, "custom", [
             { key: "account", label: "Account", placeholder: "That listings tool" },
             { key: "status", label: "Status", type: "select", options: STATUS_OPTIONS, width: "170px" },
+            { key: "note", label: "Notes", placeholder: "Who has it, what's in the way" },
           ], getRows(ctx.state, ID, "custom"), {
             addLabel: "Add an account",
             empty: "Nothing extra yet.",
@@ -297,8 +306,8 @@ export default {
     const out = { rows: meta, open };
     if (rows.length) {
       out.table = {
-        head: ["account", "status"],
-        body: rows.map((r) => [r.label, statusLabel(r.status) || r.status]),
+        head: ["account", "status", "notes"],
+        body: rows.map((r) => [r.label, statusLabel(r.status) || r.status, r.note || ""]),
       };
     }
     return out;

@@ -217,6 +217,7 @@ function accessBlock(ctx) {
     core: core,
     inPlay: core || inPlay.indexOf(a.key) > -1,
     status: s["status_" + a.key] || null,
+    note: s["note_" + a.key] || "",
   });
 
   return {
@@ -228,8 +229,8 @@ function accessBlock(ctx) {
     accounts: CORE_ACCOUNTS.map((a) => row(a, true))
       .concat(EXTRA_ACCOUNTS.map((a) => row(a, false)).filter((r) => r.inPlay)),
     other: (Array.isArray(s.custom) ? s.custom : [])
-      .filter((r) => r && (r.account || r.status))
-      .map((r) => ({ label: r.account || "", status: r.status || null })),
+      .filter((r) => r && (r.account || r.status || r.note))
+      .map((r) => ({ label: r.account || "", status: r.status || null, note: r.note || "" })),
   };
 }
 

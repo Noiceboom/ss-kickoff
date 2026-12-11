@@ -277,14 +277,15 @@ function access(payload, into) {
     if (!key) continue;
     if (!raw.core && raw.inPlay) extra.push(key);
     if (str(raw.status)) into["status_" + key] = str(raw.status);
+    if (str(raw.note)) into["note_" + key] = str(raw.note);
   }
   if (extra.length) into.extra = extra;
   const leadsie = obj(block.leadsie);
   if (str(leadsie.status)) into.leadsie = str(leadsie.status);
   if (str(leadsie.who)) into.leadsieWho = str(leadsie.who);
   const custom = arr(block.other)
-    .filter((r) => r && (str(r.label) || str(r.status)))
-    .map((r) => ({ account: str(r.label), status: str(r.status) }));
+    .filter((r) => r && (str(r.label) || str(r.status) || str(r.note)))
+    .map((r) => { const o = { account: str(r.label), status: str(r.status) }; if (str(r.note)) o.note = str(r.note); return o; });
   if (custom.length) into.custom = custom;
   return into;
 }

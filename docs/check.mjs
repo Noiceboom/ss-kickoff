@@ -1161,8 +1161,8 @@ for (const m of MODULES) {
           "access": { leadsie: "object", accounts: "array<object>", other: "array<object>" },
           "access.leadsie": { url: "string", status: "string|null", who: "string" },
           "access.accounts[]": { key: "string", label: "string", core: "boolean",
-                inPlay: "boolean", status: "string|null" },
-          "access.other[]": { label: "string", status: "string|null" },
+                inPlay: "boolean", status: "string|null", note: "string" },
+          "access.other[]": { label: "string", status: "string|null", note: "string" },
           "openItems[]": { section: "string", what: "string", detail: "string",
                 ask: "string|null", kind: "string" },
         },
@@ -1192,8 +1192,8 @@ for (const m of MODULES) {
           "access": { leadsie: "object", accounts: "array<object>", other: "array<object>" },
           "access.leadsie": { url: "string", status: "string|null", who: "string" },
           "access.accounts[]": { key: "string", label: "string", core: "boolean",
-                inPlay: "boolean", status: "string|null" },
-          "access.other[]": { label: "string", status: "string|null" },
+                inPlay: "boolean", status: "string|null", note: "string" },
+          "access.other[]": { label: "string", status: "string|null", note: "string" },
           "recording": { file: "object|null", call: "object|null", readout: "object|null",
                 quotes: "array<object>", applied: "array<string>", unused: "array<object>",
                 mentionedServices: "array<string>", mentionedCities: "array<string>",
@@ -1238,8 +1238,8 @@ for (const m of MODULES) {
           "access": { leadsie: "object", accounts: "array<object>", other: "array<object>" },
           "access.leadsie": { url: "string", status: "string|null", who: "string" },
           "access.accounts[]": { key: "string", label: "string", core: "boolean",
-                inPlay: "boolean", status: "string|null" },
-          "access.other[]": { label: "string", status: "string|null" },
+                inPlay: "boolean", status: "string|null", note: "string" },
+          "access.other[]": { label: "string", status: "string|null", note: "string" },
           "recording": { file: "object|null", call: "object|null", readout: "object|null",
                 quotes: "array<object>", applied: "array<string>", unused: "array<object>",
                 mentionedServices: "array<string>", mentionedCities: "array<string>",
@@ -1285,8 +1285,8 @@ for (const m of MODULES) {
           "access": { leadsie: "object", accounts: "array<object>", other: "array<object>" },
           "access.leadsie": { url: "string", status: "string|null", who: "string" },
           "access.accounts[]": { key: "string", label: "string", core: "boolean",
-                inPlay: "boolean", status: "string|null" },
-          "access.other[]": { label: "string", status: "string|null" },
+                inPlay: "boolean", status: "string|null", note: "string" },
+          "access.other[]": { label: "string", status: "string|null", note: "string" },
           "recording": { file: "object|null", call: "object|null", readout: "object|null",
                 quotes: "array<object>", applied: "array<string>", unused: "array<object>",
                 mentionedServices: "array<string>", mentionedCities: "array<string>",
@@ -1334,8 +1334,8 @@ for (const m of MODULES) {
           "access": { leadsie: "object", accounts: "array<object>", other: "array<object>" },
           "access.leadsie": { url: "string", status: "string|null", who: "string" },
           "access.accounts[]": { key: "string", label: "string", core: "boolean",
-                inPlay: "boolean", status: "string|null" },
-          "access.other[]": { label: "string", status: "string|null" },
+                inPlay: "boolean", status: "string|null", note: "string" },
+          "access.other[]": { label: "string", status: "string|null", note: "string" },
           "recording": { file: "object|null", call: "object|null", readout: "object|null",
                 quotes: "array<object>", applied: "array<string>", unused: "array<object>",
                 mentionedServices: "array<string>", mentionedCities: "array<string>",
@@ -3449,14 +3449,14 @@ for (const m of MODULES) {
   if (/data-f="access\|owner_|data-f="access\|how_/.test(html)) {
     fail("access still renders an owner or how-do-we-get-it field");
   }
-  // the eight that appear without being asked for
-  for (const k of ["ga4", "gsc", "gads", "gtm", "crm", "web", "host", "meta"]) {
+  // the ten that appear without being asked for
+  for (const k of ["ga4", "gsc", "gads", "gtm", "crm", "web", "host", "meta", "gbp", "dns"]) {
     if (html.indexOf('data-status="access|status_' + k + '|') === -1) {
       fail(`the core account "${k}" is missing from the access screen`);
     }
   }
   // and the ones that should stay behind the picker until asked for
-  for (const k of ["gbp", "dns", "reviews"]) {
+  for (const k of ["calls", "reviews", "email"]) {
     if (html.indexOf('data-status="access|status_' + k + '|') > -1) {
       fail(`optional account "${k}" is on screen before anyone said it exists`);
     }
@@ -3466,18 +3466,18 @@ for (const m of MODULES) {
   }
   // switching one on has to reveal its status picker
   const withExtra = S.fresh();
-  withExtra.m.access = { extra: ["gbp"] };
+  withExtra.m.access = { extra: ["calls"] };
   if (acc.render({ ...ctxFor(bfp, withExtra), num: "08" })
-        .indexOf('data-status="access|status_gbp|') === -1) {
+        .indexOf('data-status="access|status_calls|') === -1) {
     fail("switching an optional account on did not reveal its status");
   }
 
   // a session that answered the old owner/how questions must not lose them
   const legacy = S.validate({
     v: 2, step: "access", order: {}, skipped: [], notes: {},
-    m: { access: { status_gbp: "pending", owner_gbp: "Mike", how_ga4: "Client sends invite" } },
+    m: { access: { status_calls: "pending", owner_gbp: "Mike", how_ga4: "Client sends invite" } },
   });
-  if ((legacy.m.access.extra || []).indexOf("gbp") === -1) {
+  if ((legacy.m.access.extra || []).indexOf("calls") === -1) {
     fail("an optional account with a saved status was not switched back on");
   }
   if ("owner_gbp" in legacy.m.access) fail("the old owner field was left in state");
@@ -3493,10 +3493,20 @@ for (const m of MODULES) {
 
   // switching an optional account off must survive a reload
   const off = S.fresh();
-  off.m.access = { status_gbp: "pending", extra: [] };
+  off.m.access = { status_calls: "pending", extra: [] };
   const after = S.validate(JSON.parse(JSON.stringify(off)));
-  if ((after.m.access.extra || []).indexOf("gbp") > -1) {
+  if ((after.m.access.extra || []).indexOf("calls") > -1) {
     fail("an optional account switched off came back on reload");
+  }
+
+  // b91: no N/A on screen; each account takes a note that reaches the readout
+  if (html.indexOf('data-status="access|status_ga4|na"') > -1) fail("the access screen still offers N/A");
+  if (html.indexOf('data-f="access|note_gbp"') === -1) fail("the access cards have no notes field");
+  const noted = S.fresh();
+  noted.m.access = { note_dns: "GoDaddy, owner's nephew has it" };
+  const nt = acc.summary(ctxFor(bfp, noted));
+  if (!nt || !nt.table || !nt.table.body.some((r) => r[0] === "Domain / DNS registrar" && /nephew/.test(r[2]))) {
+    fail("a note on an access card did not reach the readout");
   }
 
   // leadsie not sent is the first thing the readout should be shouting about

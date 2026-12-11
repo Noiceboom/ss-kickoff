@@ -221,8 +221,8 @@ export const STATUSES = [
   { value: "na", label: "N/A" },
 ];
 
-export function statusPicker(mod, key, value) {
-  return '<div class="chips">' + STATUSES.map(function (s) {
+export function statusPicker(mod, key, value, options) {
+  return '<div class="chips">' + (options || STATUSES).map(function (s) {
     return '<button class="stat ' + s.value + (value === s.value ? " on" : "") +
       '" data-status="' + esc(mod) + "|" + esc(key) + "|" + s.value + '">' +
       '<span class="d"></span>' + esc(s.label) + "</button>";
