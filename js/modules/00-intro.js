@@ -4,40 +4,72 @@
 
 import { esc, ICON } from "../ui.js";
 import { sayer, DISCOVERY } from "../modes.js";
-import { getField } from "../state.js";
+import { getField, setField } from "../state.js";
 
 const ID = "intro";
 
 /* ── what we provide ─────────────────────────────────── */
 //
-// Not client data — what Service Scalers does. Every bucket starts
-// included; the AM switches off what this client didn't buy before the
-// call. Stored as `noPaid` and friends so an untouched doc reads as
-// everything included, and an old saved session needs no migration.
+// Not client data — what Service Scalers does. Since b88 each service is
+// picked on its own: `svc_<key>` holds "in" or "out" once someone clicks
+// it, and an untouched service uses its default (everything in except
+// Meta, which most clients don't take). The old per-bucket switches
+// (`noPaid` and friends) still count, so a doc saved before b88 reads the
+// same: a bucket switched off has every service out until one is clicked.
 
 export const OFFER = [
   { key: "noPaid", name: "Paid", tag: "ready to call right now",
     blurb: "Ads at the top of Google the moment someone searches for a service you sell, in a city you serve.",
     items: [
-      ["Google Ads", "Search campaigns built on the services and cities we rank today."],
-      ["Local Services Ads", "The Google Guaranteed spot above the ads. Pay per lead, not per click."],
-      ["Meta", "Facebook and Instagram for offers, seasonal pushes and retargeting."],
+      ["Google Ads", "Search campaigns built on the services and cities we rank today.", "gads"],
+      ["Local Services Ads", "The Google Guaranteed spot above the ads. Pay per lead, not per click.", "lsa"],
+      ["Meta", "Facebook and Instagram for offers, seasonal pushes and retargeting.", "meta", false],
     ] },
   { key: "noOrganic", name: "Organic", tag: "found without paying per click",
     blurb: "Rankings that keep compounding: the map pack and the results under the ads.",
     items: [
-      ["SEO", "Service and city pages, technical fixes and content that ranks."],
-      ["Google Business Profile", "Categories, services, photos, posts and reviews to win the map pack."],
-      ["AEO", "Show up when people ask AI for a pro: Google's AI Overviews, ChatGPT and the rest."],
+      ["SEO", "Service and city pages, technical fixes and content that ranks.", "seo"],
+      ["Google Business Profile", "Categories, services, photos, posts and reviews to win the map pack.", "gbp"],
+      ["AEO", "Show up when people ask AI for a pro: Google's AI Overviews, ChatGPT and the rest.", "aeo"],
     ] },
   { key: "noWebsite", name: "Website", tag: "turn the click into a call",
     blurb: "Paid and organic both send people somewhere. This is where a visitor decides to call.",
     items: [
-      ["Website", "Service and city pages built to turn a visit into a call."],
-      ["Designs", "Page designs in your brand, signed off before anything is built."],
-      ["Hosting", "Fast, secure hosting we look after, so the site stays up."],
+      ["Website", "Service and city pages built to turn a visit into a call.", "web"],
+      ["Designs", "Page designs in your brand, signed off before anything is built.", "designs"],
+      ["Hosting", "Fast, secure hosting we look after, so the site stays up.", "hosting"],
     ] },
 ];
+
+/** Is this service in the plan? `it` is an OFFER item: [name, what, key, default]. */
+export function serviceOn(state, b, it) {
+  const v = getField(state, ID, "svc_" + it[2], "");
+  if (v === "in") return true;
+  if (v === "out") return false;
+  if (getField(state, ID, b.key, false)) return false;   // pre-b88 bucket switch
+  return it[3] !== false;
+}
+/** The services in the plan from one bucket. */
+export function servicesOn(state, b) { return b.items.filter((it) => serviceOn(state, b, it)); }
+
+/**
+ * A click on a service flips it; a click on a bucket's switch takes the
+ * whole bucket out, or puts all of it back if none of it was in.
+ */
+export function toggleOffer(state, what, key) {
+  if (what === "item") {
+    const b = OFFER.find((x) => x.items.some((it) => it[2] === key));
+    if (!b) return;
+    const it = b.items.find((x) => x[2] === key);
+    setField(state, ID, "svc_" + key, serviceOn(state, b, it) ? "out" : "in");
+  } else {
+    const b = OFFER.find((x) => x.key === key);
+    if (!b) return;
+    const v = servicesOn(state, b).length ? "out" : "in";
+    for (const it of b.items) setField(state, ID, "svc_" + it[2], v);
+    setField(state, ID, b.key, "");
+  }
+}
 
 /* ── copy ─────────────────────────────────────────────── */
 //
@@ -79,17 +111,8 @@ export const COPY = {
   },
   offerLabel: { kickoff: "What we're providing", discovery: "What we provide" },
   offerAside: {
-    kickoff: "The services and cities we put in order today decide what each of these works on first.",
+    kickoff: "Click a service to take it in or out for this client.",
     discovery: "Which of these fits the business is part of what we're working out today.",
-  },
-  closer: {
-    kickoff: "Never type a password or API key into this doc.",
-    discovery: "Never type a password or API key into this doc.",
-    same: true,
-  },
-  closerBody: {
-    kickoff: "The access screen tracks who owns an account and whether access has been granted &mdash; nothing else. Everything typed here stays in this browser and in the share link.",
-    discovery: "There is nothing on this call that needs one, and no screen here asks for one. Everything typed stays in this browser.",
   },
 };
 
@@ -163,43 +186,44 @@ export default {
       orderPanel(agendaMods, t) +
       offerSection(ctx, t) +
       handoffCard(ctx) +
-      scraped +
-      '<div class="warn">' +
-        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' +
-        "<div><strong>" + t("closer") + "</strong><br>" + t("closerBody") + "</div>" +
-      "</div>"
+      scraped
     );
   },
 
   status() { return "done"; },
 
   summary(ctx) {
-    const on = OFFER.filter((b) => !getField(ctx.state, ID, b.key, false));
-    const off = OFFER.filter((b) => getField(ctx.state, ID, b.key, false));
-    const rows = [["What we're providing", on.length ? on.map((b) => b.name).join(", ") : "Nothing selected"]];
-    if (off.length) rows.push(["Not included", off.map((b) => b.name).join(", ")]);
+    const on = [], off = [];
+    for (const b of OFFER) for (const it of b.items) (serviceOn(ctx.state, b, it) ? on : off).push(it[0]);
+    const rows = [["What we're providing", on.length ? on.join(", ") : "Nothing selected"]];
+    if (off.length) rows.push(["Not included", off.join(", ")]);
     return { rows };
   },
 };
 
 /**
- * The three buckets. Each card's switch is the existing `data-toggle`
- * mechanism, so it saves, exports and survives the handoff like any field.
+ * The three buckets. Each service in them is a button (`data-offer`,
+ * handled by toggleOffer above); the switch on the card does the bucket.
  */
 function offerSection(ctx, t) {
   const cards = OFFER.map((b, i) => {
-    const off = !!getField(ctx.state, ID, b.key, false);
-    const items = b.items.map(([name, what]) =>
-      '<li class="' + (off ? "off" : "") + '">' + (off ? OFF_MARK : ON_MARK) +
-        '<div><div class="n">' + esc(name) + '</div><div class="w">' + esc(what) + "</div></div></li>"
-    ).join("");
+    const onN = servicesOn(ctx.state, b).length;
+    const all = onN === b.items.length, none = onN === 0;
+    const items = b.items.map((it) => {
+      const on = serviceOn(ctx.state, b, it);
+      return '<li class="' + (on ? "" : "off") + '"><button type="button" class="offitem" data-offer="item|' + esc(it[2]) + '"' +
+          ' aria-pressed="' + on + '" aria-label="' + esc(it[0]) + (on ? " is included. Take it out" : " is not included. Add it") + '">' +
+          (on ? ON_MARK : OFF_MARK) +
+          '<div><div class="n">' + esc(it[0]) + '</div><div class="w">' + esc(it[1]) + "</div></div>" +
+        "</button></li>";
+    }).join("");
     return (
-      '<div class="offer' + (off ? " off" : "") + '">' +
+      '<div class="offer' + (none ? " off" : "") + '">' +
         '<div class="offtop">' +
           '<span class="num">0' + (i + 1) + "</span>" +
-          '<button type="button" class="offsw" data-toggle="' + ID + "|" + b.key + '" aria-pressed="' + !off + '"' +
-            ' aria-label="' + esc(b.name) + (off ? " is not included. Include it" : " is included. Mark it not included") + '">' +
-            (off ? "Not included" : ICON.check + " Included") +
+          '<button type="button" class="offsw' + (!all && !none ? " part" : "") + '" data-offer="bucket|' + b.key + '"' +
+            ' aria-label="' + esc(b.name) + (none ? ": nothing included. Include all of it" : ": take all of it out") + '">' +
+            (all ? ICON.check + " Included" : none ? "Not included" : onN + " of " + b.items.length) +
           "</button>" +
         "</div>" +
         "<h3>" + esc(b.name) + "</h3>" +

@@ -6,6 +6,7 @@ import * as S from "./state.js";
 import { esc, ICON, pageNote, sliderValue, sliderPos, snapNice, formatSlider } from "./ui.js";
 import * as rank from "./rank.js";
 import { registryFor } from "./modules/index.js";
+import { toggleOffer } from "./modules/00-intro.js";
 import { modeFromSearch, modeFromEntry, variant, DEFAULT_MODE, DISCOVERY } from "./modes.js";
 import { importPayload } from "./import.js";
 import { resolveTrade } from "./trades/index.js";
@@ -226,8 +227,11 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) flush
 
 const DEFAULT_PROMPT = "Anything they said on this screen worth keeping.";
 
-/** The readout is a view over everything else — it gets no note box. */
-function takesNote(m) { return m.id !== "readout"; }
+/**
+ * b88: no screen has its own note box any more — the Notes button does
+ * that job. Notes typed into the old boxes stay in the readout and export.
+ */
+function takesNote(m) { return false; }
 
 function noteFor(m) {
   return pageNote(m.id, navOf(m), S.getPageNote(R.state, m.id),
@@ -924,6 +928,13 @@ document.addEventListener("click", (e) => {
     render(); queueSave(); return;
   }
 
+  // b88: a service on the intro's "What we're providing" cards
+  if ((el = t.closest("[data-offer]"))) {
+    const [what, key] = el.getAttribute("data-offer").split("|");
+    toggleOffer(R.state, what, key);
+    render(); queueSave(); return;
+  }
+
   if ((el = t.closest("[data-toggle]"))) {
     const [mod, key] = el.getAttribute("data-toggle").split("|");
     S.setField(R.state, mod, key, S.getField(R.state, mod, key, false) ? "" : true);
@@ -1472,20 +1483,12 @@ document.addEventListener("keydown", (e) => {
     if (again) again.focus();
     return;
   }
-  // Checked BEFORE the add-item Enter below: otherwise Cmd+Enter while
-  // focused in "add a service" adds an item instead of jumping to the note,
-  // and the modifier is silently ignored in exactly one field.
-  //
-  // Cmd/Ctrl+Enter — jump to this screen's note from anywhere on the page.
-  // The services and cities grids are long; hunting for the box mid-sentence
-  // is exactly when a quote gets lost.
+  // Cmd/Ctrl+Enter — open the Notes panel from anywhere on the page (b88:
+  // the per-screen note boxes are gone). Checked before the add-item
+  // Enter below so the modifier isn't swallowed by "add a service".
   if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-    const box = document.querySelector('[data-note$=":_page"]');
-    if (!box) return;
     e.preventDefault();
-    box.scrollIntoView({ behavior: "smooth", block: "center" });
-    box.focus();
-    box.setSelectionRange(box.value.length, box.value.length);
+    ntOpen(true);
     return;
   }
 

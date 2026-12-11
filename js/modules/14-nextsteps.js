@@ -15,7 +15,7 @@
 
 import { sectionHeadFor, rowGroup, warnBox, filled, money, esc, ICON } from "../ui.js";
 import { getRows, getField, setField, isSkipped } from "../state.js";
-import { OFFER } from "./00-intro.js";
+import { OFFER, servicesOn } from "./00-intro.js";
 import { bookRate } from "./02-goals.js";
 import { BY_ID, BUCKETS, bucketOf } from "../channels.js";
 
@@ -42,20 +42,18 @@ const PLAN_COLS = [
  * it for everyone; "Edit the plan" copies it into rows for one client.
  */
 function standardPlan(ctx) {
-  const on = (key) => !getField(ctx.state, "intro", key, false);
-  const items = (key, skip) => {
-    const b = OFFER.find((x) => x.key === key);
-    const names = b.items.map((it) => it[0]).filter((n) => n !== skip);
-    return names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0] || "";
-  };
-  const others = items("noOrganic", "SEO");
+  const names = (key) => servicesOn(ctx.state, OFFER.find((x) => x.key === key)).map((it) => it[0]);
+  const list = (a) => a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0] || "";
+  const paid = names("noPaid"), org = names("noOrganic"), web = names("noWebsite");
+  const others = list(org.filter((n) => n !== "SEO"));
   const plan = [
     { what: "We get access to everything you've got.", you: "Click the access link we send." },
     { what: "We build out your plan.", you: "" },
   ];
-  if (on("noWebsite")) plan.push({ what: "We build out the website.", you: "" });
-  if (on("noPaid")) plan.push({ what: "We build out your paid campaigns: " + items("noPaid") + ".", you: "" });
-  if (on("noOrganic")) plan.push({ what: "We build out your SEO campaigns" + (others ? ", plus " + others : "") + ".", you: "" });
+  if (web.length) plan.push({ what: "We build out the website.", you: "" });
+  if (paid.length) plan.push({ what: "We build out your paid campaigns: " + list(paid) + ".", you: "" });
+  if (org.indexOf("SEO") > -1) plan.push({ what: "We build out your SEO campaigns" + (others ? ", plus " + others : "") + ".", you: "" });
+  else if (others) plan.push({ what: "We set up your " + others + ".", you: "" });
   plan.push({ what: "We get you launched.", you: "" });
   return plan;
 }
@@ -306,8 +304,7 @@ function channelPlan(ctx) {
 
   const ours = [];
   for (const b of OFFER) {
-    if (getField(ctx.state, "intro", b.key, false)) continue;
-    for (const it of b.items) { const id = OURS[it[0]]; if (id && ours.indexOf(id) < 0) ours.push(id); }
+    for (const it of servicesOn(ctx.state, b)) { const id = OURS[it[0]]; if (id && ours.indexOf(id) < 0) ours.push(id); }
   }
   const running = (Array.isArray(m.chan) ? m.chan : []).filter((id) => BY_ID.has(id));
   const ids = ours.concat(running.filter((id) => ours.indexOf(id) < 0));

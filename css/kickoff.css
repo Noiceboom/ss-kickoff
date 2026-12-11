@@ -1027,3 +1027,14 @@ span.nt-pg{cursor:default}
   .khero{padding:28px 24px;border-radius:20px}
   .card,.panel{padding:20px 18px}
 }
+
+/* b88 — each service on the intro's offer cards is its own switch */
+.offlist li{padding:0}
+.offitem{display:flex;gap:11px;align-items:flex-start;width:100%;padding:11px 8px;margin:0 -8px;width:calc(100% + 16px);
+  background:none;border:0;border-radius:10px;text-align:left;font:inherit;color:inherit;cursor:pointer;
+  transition:background 150ms ease}
+.offitem:hover{background:var(--line2,#f2ece0)}
+.offitem:focus-visible{outline:2px solid var(--orange);outline-offset:1px}
+.offlist li.off .w{color:var(--faint)}
+.offsw.part{background:transparent;color:var(--char);border-color:var(--char)}
+.offsw.part:hover{background:var(--char);color:var(--cream)}

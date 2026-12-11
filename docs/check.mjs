@@ -3563,6 +3563,50 @@ for (const m of MODULES) {
   }
 }
 
+/* ── b88: services picked one by one; no password box, no page notes ── */
+{
+  const INTRO = await import(url("js/modules/00-intro.js"));
+  const intro = MODULES.find((m) => m.id === "intro");
+  const ns = MODULES.find((m) => m.id === "nextsteps");
+  const plan = (st) => ns.summary ? JSON.stringify(ns.summary({ ...ctxFor(bfp, st), num: "09" })) : "";
+  const paid = INTRO.OFFER.find((b) => b.key === "noPaid");
+  const on = (st) => INTRO.OFFER.flatMap((b) => INTRO.servicesOn(st, b).map((it) => it[2]));
+
+  const st = S.fresh();
+  const def = on(st);
+  if (def.indexOf("meta") > -1) fail("Meta starts included; it should start out");
+  if (def.length !== 8) fail("a fresh doc should start with 8 services in, has " + def.length);
+  const html = intro.render({ ...ctxFor(bfp, st), num: "00" });
+  if ((html.match(/data-offer="item\|/g) || []).length !== 9) fail("every service should be its own button");
+  if (html.indexOf("2 of 3") === -1) fail("the Paid card should read \"2 of 3\" with Meta out");
+  if (html.indexOf("Never type a password") > -1 || html.indexOf('class="warn"') > -1) fail("the intro still has the password box");
+
+  INTRO.toggleOffer(st, "item", "lsa");
+  if (on(st).indexOf("lsa") > -1) fail("clicking LSA did not take it out");
+  INTRO.toggleOffer(st, "item", "meta");
+  if (on(st).indexOf("meta") === -1) fail("clicking Meta did not put it in");
+  INTRO.toggleOffer(st, "bucket", "noPaid");
+  if (INTRO.servicesOn(st, paid).length) fail("the Paid switch did not take all of Paid out");
+  INTRO.toggleOffer(st, "bucket", "noPaid");
+  if (INTRO.servicesOn(st, paid).length !== 3) fail("the Paid switch did not put all of Paid back");
+
+  const legacy = S.fresh();
+  S.setField(legacy, "intro", "noPaid", true);
+  if (INTRO.servicesOn(legacy, paid).length) fail("a pre-b88 doc with Paid off now shows Paid services");
+  INTRO.toggleOffer(legacy, "item", "gads");
+  const got = INTRO.servicesOn(legacy, paid).map((it) => it[2]).join(",");
+  if (got !== "gads") fail("adding Google Ads back to an old Paid-off doc gave " + got);
+
+  const st2 = S.fresh();
+  INTRO.toggleOffer(st2, "item", "seo");
+  const p2 = plan(st2);
+  if (p2 && p2.indexOf("Meta") > -1 && p2.indexOf("paid campaigns") > -1 && /paid campaigns:[^"]*Meta/.test(p2)) fail("the plan lists Meta when it is out");
+  if (p2 && p2.indexOf("SEO campaigns") > -1) fail("the plan still promises SEO campaigns with SEO out");
+
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  if (!/function takesNote\(m\) \{ return false; \}/.test(app)) fail("screens still draw their own note box");
+}
+
 /* ── b86: the intro carries the team and the order of the call ── */
 {
   const intro = MODULES.find((m) => m.id === "intro");
