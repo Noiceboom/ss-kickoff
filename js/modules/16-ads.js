@@ -11,7 +11,9 @@
 // show a card. Kickoff only (b102).
 
 import { sectionHeadFor, skipRow, field, chipGroup, slider, statusFor, filled, money, esc } from "../ui.js";
-import { isSkipped, slot, getField, setField } from "../state.js";
+import { isSkipped, slot, getField, setField, servicesByPriority, locationsByPriority } from "../state.js";
+import { getTrade } from "../trades/index.js";
+import { activeTrades } from "./05-services.js";
 import { OFFER, serviceOn } from "./00-intro.js";
 
 const ID = "ads";
@@ -219,6 +221,69 @@ function niceDate(v) {
   return MONTH_NAME[Number(m[2]) - 1] + " " + Number(m[3]) + ", " + m[1];
 }
 
+/* ── b107: which services and cities stay out of the ads ── */
+//
+// Every service ticked on Services and every city on Cities, as chips.
+// Low priority starts out of the ads; a click flips any one. Only the
+// flips are stored ("in" / "out"), so changing a priority later still
+// moves anything nobody has touched.
+
+const PRIO_ORDER = ["high", "med", "", "low"];
+const xKey = (kind, id) => "noads_" + kind + "_" + id;
+
+function adPool(ctx) {
+  const objs = activeTrades(ctx).map(getTrade).filter(Boolean);
+  const sb = servicesByPriority(ctx.state, ctx.client, objs);
+  const near = (ctx.transient.locations || {}).nearby || [];
+  const lb = locationsByPriority(ctx.state, ctx.client, near);
+  const flat = (b) => PRIO_ORDER.flatMap((k) => (b[k] || []).map((it) => ({ id: it.id, name: it.name, prio: it.prio || "" })));
+  return { s: flat(sb), c: flat(lb) };
+}
+
+export function inAds(adsState, kind, it) {
+  const v = (adsState || {})[xKey(kind, it.id)];
+  if (v === "in") return true;
+  if (v === "out") return false;
+  return it.prio !== "low";
+}
+
+export function adsLeftOut(ctx) {
+  const s = ctx.state.m[ID] || {};
+  const p = adPool(ctx);
+  return {
+    s: p.s.filter((it) => !inAds(s, "s", it)).map((it) => it.name),
+    c: p.c.filter((it) => !inAds(s, "c", it)).map((it) => it.name),
+  };
+}
+
+function exclusions(ctx) {
+  const s = ctx.state.m[ID] || {};
+  const p = adPool(ctx);
+  const group = (kind, list, title, empty) => {
+    if (!list.length) return '<div class="adxhead">' + title + '</div><div class="help">' + empty + "</div>";
+    const out = list.filter((it) => !inAds(s, kind, it)).length;
+    return (
+      '<div class="adxhead">' + title + ' <span>' + (list.length - out) + " in ads" +
+        (out ? " · " + out + " left out" : "") + "</span></div>" +
+      '<div class="adx">' +
+        list.map((it) => {
+          const on = inAds(s, kind, it);
+          return '<button class="adxc' + (on ? "" : " out") + '" data-act="ads|x_' + kind + "_" + (on ? "out" : "in") + "_" + esc(it.id) + '" aria-pressed="' + on + '">' +
+            esc(it.name) + (it.prio === "low" ? '<span class="lp">low</span>' : "") + "</button>";
+        }).join("") +
+      "</div>"
+    );
+  };
+  return (
+    '<div class="f wide" style="margin-top:8px">' +
+      "<label>Jobs or areas they don't want in ads</label>" +
+      '<div class="help" style="margin-top:2px">Everything from the Services and Cities pages. Low priority starts out of the ads; click any one to flip it.</div>' +
+      group("s", p.s, "Services", "Tick services on the Services page and they show up here.") +
+      group("c", p.c, "Cities", "Add cities on the Cities page and they show up here.") +
+    "</div>"
+  );
+}
+
 function card(title, body) {
   return '<div class="card"><div class="mlabel">' + title + "</div>" + body + "</div>";
 }
@@ -258,9 +323,12 @@ export default {
           placeholder: "Free estimates, $79 service call, 0% financing, 10% off for seniors and veterans",
           help: "Only ones the office will honour when the phone rings.",
         }) +
-        field(ID, "avoid", "Jobs or areas they don't want", v("avoid"), {
+      "</div>" +
+      exclusions(ctx) +
+      '<div class="fields one" style="margin-top:4px">' +
+        field(ID, "avoid", "Anything else to keep out of ads", v("avoid"), {
           type: "longtext", rows: 2,
-          placeholder: "No small drain clears, no rentals, nothing past the river",
+          placeholder: "No rentals, no commercial, nothing past the river",
           help: "These become negative keywords and switched-off LSA job types. Cheaper to ask now than to pay for the clicks.",
         }) +
       "</div>" +
@@ -333,7 +401,11 @@ export default {
 
   /** Preset buttons on the schedule (app.js routes [data-act] here). */
   act(state, arg) {
-    if (arg.indexOf("month_") === 0) {
+    if (arg.indexOf("x_") === 0) {
+      // x_<s|c>_<in|out>_<id>: the button carries what it should become
+      const m = /^x_([sc])_(in|out)_(.+)$/.exec(arg);
+      if (m) setField(state, ID, xKey(m[1], m[3]), m[2]);
+    } else if (arg.indexOf("month_") === 0) {
       const k = seasonKey(arg.slice(6));
       setField(state, ID, k, SEASON_NEXT[(state.m[ID] || {})[k] || ""]);
     } else if (arg.indexOf("day_") === 0) {
@@ -378,8 +450,11 @@ export default {
     put("Busy months", monthRuns(s, "busy"));
     put("Slow months", monthRuns(s, "slow"));
     put("Busy and slow months", s.seasons);   // pre-b106 free text
+    const left = adsLeftOut(ctx);
+    put("Services left out of ads", left.s.join(", "));
+    put("Cities left out of ads", left.c.join(", "));
     put("Offers", s.offers);
-    put("Jobs or areas to avoid", s.avoid);
+    put("Also keep out of ads", s.avoid);
     put("Leads go to", s.leadsTo);
     put("Books jobs in", label(CRM, s.crm));
     put("Google Ads phone", s.gadsPhone);

@@ -1072,3 +1072,13 @@ span.nt-pg{cursor:default}
 .mon.slow{background:var(--char);border-color:var(--char);color:var(--cream,#f9f1de)}
 .mon.slow .ms{color:var(--cream,#f9f1de)}
 @media (max-width:640px){.months{grid-template-columns:repeat(4,1fr)}}
+
+/* b107: Ads — services and cities left out */
+.adxhead{font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin:16px 0 8px;color:var(--char)}
+.adxhead span{font-weight:400;letter-spacing:0;text-transform:none;color:var(--muted);margin-left:6px}
+.adx{display:flex;flex-wrap:wrap;gap:6px}
+.adxc{font:inherit;font-size:13px;padding:6px 11px;border-radius:999px;cursor:pointer;
+  background:var(--light);border:1px solid var(--line);color:var(--char);display:inline-flex;align-items:center;gap:6px}
+.adxc:hover{border-color:var(--char)}
+.adxc.out{background:transparent;color:var(--muted);text-decoration:line-through;border-style:dashed}
+.adxc .lp{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--orange);text-decoration:none}

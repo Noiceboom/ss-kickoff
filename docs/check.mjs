@@ -2639,6 +2639,28 @@ for (const m of MODULES) {
     if (fresh.indexOf('data-f="ads|leadsTo"') > -1) fail("Ads still asks where leads should go");
     if (fresh.indexOf('data-chip="ads|gadsLeads') > -1) fail("Ads still asks calls only or forms too");
     if (!/type="date" data-f="ads\|launch"/.test(fresh)) fail("Ads go-live is not a date picker");
+    {
+      // b107: low-priority services start out of the ads, and a click flips one
+      const xs = S.fresh();
+      const pool = adsMod.render(ctxFor(bfp, xs));
+      const ids = [...pool.matchAll(/data-act="ads\|x_s_(?:in|out)_([^"]+)"/g)].map((m) => m[1]);
+      if (ids.length < 2) fail("Ads does not list the client's services to leave out");
+      else {
+        S.setPriority(xs, [ids[0]], "low");
+        S.setPriority(xs, [ids[1]], "high");
+        xs.m.ads = { offers: "x" };
+        let html = adsMod.render(ctxFor(bfp, xs));
+        if (html.indexOf('data-act="ads|x_s_in_' + ids[0] + '"') < 0) fail("a low-priority service did not start out of the ads");
+        if (html.indexOf('data-act="ads|x_s_out_' + ids[1] + '"') < 0) fail("a high-priority service started out of the ads");
+        let left = adsMod.summary(ctxFor(bfp, xs)).rows.find((r) => r[0] === "Services left out of ads");
+        if (!left) fail("the readout does not list services left out of ads");
+        adsMod.act(xs, "x_s_in_" + ids[0]);
+        html = adsMod.render(ctxFor(bfp, xs));
+        if (html.indexOf('data-act="ads|x_s_out_' + ids[0] + '"') < 0) fail("clicking a left-out service did not put it back in the ads");
+        left = adsMod.summary(ctxFor(bfp, xs)).rows.find((r) => r[0] === "Services left out of ads");
+        if (left) fail("a service put back in the ads still reads as left out");
+      }
+    }
     if ((fresh.match(/data-act="ads\|month_/g) || []).length !== 12) fail("Ads does not show all 12 months");
     {
       const ms = S.fresh();
