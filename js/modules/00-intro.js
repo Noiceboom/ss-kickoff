@@ -49,18 +49,23 @@ export const OFFER = [
 
 export const COPY = {
   eyebrow: {
-    kickoff: "Kickoff call &middot; working session",
+    kickoff: "Kickoff call",
     discovery: "Discovery call &middot; working session",
   },
+  // b86: the kickoff opens like a ride about to launch.
   headline: {
-    kickoff: "Before we build anything,<br><span class=\"volt\">we agree on the order.</span>",
-    discovery: "Before we pitch anything,<br><span class=\"volt\">we understand the business.</span>",
+    kickoff: "Please keep your arms and legs <span class=\"g\">inside the vehicle</span> at all times.",
+    discovery: "Before we pitch anything, <span class=\"g\">we understand the business.</span>",
   },
   lede: {
-    kickoff: "through the whole kickoff: who they are, where they want to get to, who they're up against, then the services and cities in the order we build them. Nothing here is required — skip anything that doesn't come up and it lands in the readout as an open item.",
+    kickoff: "is strapped in. First you meet the crew, then we ride every stop below in order. Anything we don't get to lands in the recap as an open item, so nobody gets left at the station.",
     discovery: "through the whole picture: where the business is now, where you want it to get to, who you're up against, and which services and areas actually matter. Nothing here is required — anything we don't get to, we just don't get to.",
   },
-  agendaLabel: { kickoff: "What we'll cover", discovery: "What we'll cover" , same: true },
+  agendaLabel: { kickoff: "The order we'll go in", discovery: "What we'll cover" },
+  agendaSub: {
+    kickoff: "One stop at a time, top to bottom. The page list on the left follows the same order.",
+    discovery: "Roughly in this order. Nothing here is required.",
+  },
   scrapedLabel: {
     kickoff: "What we pulled off their site",
     discovery: "What we pulled off your site",
@@ -91,11 +96,13 @@ export const COPY = {
 export default {
   id: ID,
   nav: "Intro",
-  title: "Before we build anything, we agree on the order.",
+  title: "Please keep your arms and legs inside the vehicle at all times.",
   lede: "",
   skippable: false,
   notePrompt:
     "How they found us, what they're worried about, anything they led with before we started.",
+  // Draws its guest (Meet the team) inside the page rather than under it.
+  placesGuests: true,
 
   discovery: {
     title: "Before we pitch anything, we understand the business.",
@@ -115,9 +122,8 @@ export default {
       ? esc(c.name) + (c.market ? " &mdash; " + esc(c.market) : "")
       : "this client";
 
-    const agenda = modules.filter((m) => !m.embedIn).slice(1, -1).map((m, i) =>
-      '<li><span class="k">' + (i + 1) + '</span><span class="v">' + esc(m.nav) + "</span></li>"
-    ).join("");
+    // Every screen between this one and the readout, in the order we walk them.
+    const agendaMods = modules.filter((m) => !m.embedIn).slice(1, -1);
 
     // The site-stats card is the sales call's only (b79): on the kickoff
     // the client has seen it already, and the services and cities screens
@@ -140,17 +146,26 @@ export default {
         '<p class="lede" style="margin-top:10px">Open this with <code>?c=client-slug</code> once the client file exists, ' +
         "or add services and cities by hand on screens 05 and 07. Everything else works either way.</p></div>";
 
+    // The team is drawn here, not as a screen of its own (b86): see
+    // `embedIn` on 15-team.js. The sales call has no team module, so
+    // nothing is drawn there.
+    const team = modules.filter((m) => m.embedIn === ID).map((m) => m.render({ ...ctx, embedded: true })).join("");
+
+    const lede = ctx.mode === DISCOVERY
+      ? "We're running " + who + " " + t("lede")
+      : (c.name ? esc(c.name) : "This client") + " " + t("lede");
+
     return (
-      '<div class="hero"><div>' +
-        '<div class="eyebrow">' + t("eyebrow") + "</div>" +
+      '<div class="khero">' +
+        '<div class="eyebrow">' + t("eyebrow") + (c.name ? " &middot; " + esc(c.name) : "") + "</div>" +
         "<h1>" + t("headline") + "</h1>" +
-        '<p class="lede">We\'re running ' + who + " " + t("lede") + "</p>" +
-      '</div><img class="sam" src="assets/mini-sam.svg" alt=""></div>' +
+        "<p>" + lede + "</p>" +
+      "</div>" +
+      team +
+      orderPanel(agendaMods, t) +
       offerSection(ctx, t) +
       handoffCard(ctx) +
       scraped +
-      '<div class="card"><div class="mlabel">' + t("agendaLabel") + "</div>" +
-        '<ol class="olist" style="margin-top:14px">' + agenda + "</ol></div>" +
       '<div class="warn">' +
         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' +
         "<div><strong>" + t("closer") + "</strong><br>" + t("closerBody") + "</div>" +
@@ -241,6 +256,27 @@ function handoffCard(ctx) {
             '<div style="margin-top:6px;font-size:15px;line-height:1.6;white-space:pre-wrap">' +
               esc(note) + "</div></div>"
         : "") +
+    "</div>"
+  );
+}
+
+/**
+ * The order of the call, called out (b86): every stop numbered the same
+ * way as the page list, and each one a link to that page.
+ */
+function orderPanel(mods, t) {
+  if (!mods.length) return "";
+  const stops = mods.map((m, i) =>
+    '<li><button type="button" class="stop" data-go="' + esc(m.id) + '">' +
+      '<span class="sn">' + (i + 1 < 10 ? "0" : "") + (i + 1) + "</span>" +
+      '<span class="sv">' + esc(m.nav) + "</span>" +
+    "</button></li>"
+  ).join("");
+  return (
+    '<div class="panel">' +
+      '<div class="ph"><div><h2>' + t("agendaLabel") + "</h2><p>" + t("agendaSub") + "</p></div>" +
+        '<span class="ptag">' + mods.length + " stops</span></div>" +
+      '<ol class="stops">' + stops + "</ol>" +
     "</div>"
   );
 }

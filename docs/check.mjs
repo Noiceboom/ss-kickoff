@@ -3563,9 +3563,39 @@ for (const m of MODULES) {
   }
 }
 
+/* ── b86: the intro carries the team and the order of the call ── */
+{
+  const intro = MODULES.find((m) => m.id === "intro");
+  const team = MODULES.find((m) => m.id === "team");
+  if (team.embedIn !== "intro") fail("Meet the team is not drawn on the intro page");
+  if (!intro.placesGuests) fail("the intro does not place Meet the team itself");
+  const kHtml = intro.render({ ...ctxFor(bfp, S.fresh()), num: "00" });
+  if (kHtml.indexOf("arms and legs") === -1 || kHtml.indexOf("inside the vehicle") === -1) {
+    fail("the kickoff intro lost its roller-coaster headline");
+  }
+  if (kHtml.indexOf("Craig Noonan") === -1 || kHtml.indexOf('data-chip="team|am|emily"') === -1) {
+    fail("the kickoff intro does not show the team cards");
+  }
+  if (kHtml.indexOf("Craig Noonan") > kHtml.indexOf("The order we'll go in")) fail("the team is not above the order of the call");
+  const stops = (kHtml.match(/class="stop" data-go="/g) || []).length;
+  const nav = MODULES.filter((m) => !m.embedIn).length - 2;
+  if (stops !== nav) fail("the order of the call shows " + stops + " stops, the page list has " + nav);
+  if (kHtml.indexOf('data-go="team"') > -1) fail("the order of the call lists Meet the team as a stop");
+  const dHtml = intro.render({ ...ctxFor(bfp, S.fresh(), "discovery"), num: "00" });
+  if (dHtml.indexOf("Craig Noonan") > -1) fail("the sales-call intro shows the team");
+  if (dHtml.indexOf("inside the vehicle") > -1) fail("the roller-coaster line leaked onto the sales call");
+  for (const f of ["index.html", "discovery/index.html"]) {
+    const h = readFileSync(new URL("../" + f, import.meta.url), "utf8");
+    if (h.indexOf('<aside class="side">') === -1) fail(f + " lost the dashboard page rail");
+    for (const id of ["pills", "mount", "clientName", "clientSub", "saved", "pfill", "ppct"]) {
+      if ((h.match(new RegExp('id="' + id + '"', "g")) || []).length !== 1) fail(f + " must have exactly one #" + id);
+    }
+  }
+}
+
 /* ── b79: Meet the team after the intro; intro loses two cards ── */
 {
-  if (MODULES[1].id !== "team") fail("Meet the team is not the screen straight after the intro");
+  if (MODULES[1].id !== "team") fail("Meet the team is not registered straight after the intro");
   if (DISCOVERY.some((m) => m.id === "team")) fail("Meet the team leaked onto the sales call");
 
   const intro = MODULES.find((m) => m.id === "intro");

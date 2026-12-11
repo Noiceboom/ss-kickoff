@@ -14,7 +14,7 @@
 // Rows saved by the b80-b83 "Edit the team" editor (`team.ours`) are
 // ignored, so a browser that edited the team then still shows this one.
 
-import { esc, sectionHeadFor, filled } from "../ui.js";
+import { esc, filled } from "../ui.js";
 import { getField } from "../state.js";
 
 const ID = "team";
@@ -132,14 +132,15 @@ export default {
   title: "Meet the team.",
   lede: "",
   skippable: false,
-  notePrompt: "Who they want copied in, how they like to hear from us, anyone on their side we should know.",
+  // b86: drawn on the intro page, not as a screen of its own. Keeps its id
+  // and state (`team.am`), so the readout and exports are unchanged.
+  embedIn: "intro",
 
   render(ctx) {
     const lead = leadAm(ctx.state);
     return (
-      sectionHeadFor(this, ctx) +
-      '<div class="card">' +
-        '<div class="mlabel">From Service Scalers</div>' +
+      '<div class="panel">' +
+        '<div class="ph"><div><h2>Meet the team</h2></div><span class="ptag">Service Scalers</span></div>' +
         '<div class="tm-grid">' + people(ctx.state).map((p) => personCard(p, lead)).join("") + "</div>" +
       "</div>"
     );

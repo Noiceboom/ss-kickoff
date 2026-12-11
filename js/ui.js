@@ -41,9 +41,13 @@ export const ICON = {
 /* ── section chrome ───────────────────────────────────── */
 
 export function sectionHead(num, title, lede) {
+  // b86: each page opens on a charcoal header band, like the monthly
+  // dashboard's page heroes. Same classes inside, so nothing else changes.
   return (
-    '<div class="sechead"><div class="secnum">' + esc(num) + "</div><h2>" + esc(title) + "</h2></div>" +
-    (lede ? '<p class="lede">' + esc(lede) + "</p>" : "")
+    '<div class="pghead">' +
+      '<div class="sechead"><div class="secnum">' + esc(num) + "</div><h2>" + esc(title) + "</h2></div>" +
+      (lede ? '<p class="lede">' + esc(lede) + "</p>" : "") +
+    "</div>"
   );
 }
 

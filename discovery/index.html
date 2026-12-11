@@ -13,10 +13,17 @@
 </head>
 <body>
 
+<!-- b86: dashboard layout. Charcoal page rail on the left with the logo,
+     a slim top bar over the page. Ids are unchanged; js/app.js fills them. -->
+<div class="app">
+<aside class="side">
+  <img class="slogo" src="../assets/logo-horizontal-charcoal.png" alt="Service Scalers">
+  <nav class="steps" id="pills" aria-label="Pages"></nav>
+</aside>
+
+<div class="mainc">
 <header>
   <div class="hbar">
-    <img src="../assets/logo-horizontal-charcoal.png" alt="Service Scalers">
-    <div class="divider"></div>
     <div class="client">
       <span id="clientName">Loading…</span>
       <span class="sub" id="clientSub">&nbsp;</span>
@@ -29,13 +36,11 @@
   </div>
 </header>
 
-<div class="shell">
-<nav class="steps" id="pills" aria-label="Pages"></nav>
-
 <main class="wrap">
   <div id="boot" class="card" style="margin-top:44px">Loading discovery…</div>
   <div class="section" id="mount"></div>
 </main>
+</div>
 </div>
 
 <div class="toast" id="toast"></div>
