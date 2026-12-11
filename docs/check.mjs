@@ -2628,6 +2628,26 @@ for (const m of MODULES) {
     }
   }
 
+  // b102: the Ads page follows the services in the plan
+  {
+    if (!MODULES.some((m) => m.id === "ads")) fail("the kickoff lost the Ads page");
+    if (DISCOVERY.some((m) => m.id === "ads")) fail("the Ads page is on the sales call");
+    const adsMod = MODULES.find((m) => m.id === "ads");
+    const fresh = adsMod.render(ctxFor(bfp, S.fresh()));
+    if (fresh.indexOf("budgetGads") < 0 || fresh.indexOf("budgetLsa") < 0) fail("Ads is missing the Google Ads or LSA budget");
+    if (fresh.indexOf("budgetMeta") > -1) fail("Ads shows Meta when Meta is not in the plan");
+    const withMeta = S.fresh();
+    withMeta.m.intro = { svc_meta: "in", svc_gads: "out" };
+    const html = adsMod.render(ctxFor(bfp, withMeta));
+    if (html.indexOf("budgetMeta") < 0) fail("Ads hid Meta after it was switched on");
+    if (html.indexOf("budgetGads") > -1) fail("Ads still shows Google Ads after it was switched off");
+    const paid = S.fresh();
+    paid.m.ads = { budgetGads: "4000", budgetLsa: "2000" };
+    const sum = adsMod.summary(ctxFor(bfp, paid));
+    if (!JSON.stringify(sum.rows).includes("$6,000")) fail("Ads readout did not total the budgets");
+    if (!sum.table || sum.table.body.length !== 2) fail("Ads readout lost the per-channel budget table");
+  }
+
   // b100: every Brand section has its own link field, and links reach the readout
   {
     const br = kick("brand");

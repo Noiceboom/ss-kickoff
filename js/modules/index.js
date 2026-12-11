@@ -38,6 +38,7 @@ import access from "./11-access.js";
 import nextsteps from "./14-nextsteps.js";
 import readout from "./12-readout.js";
 import team from "./15-team.js";
+import ads from "./16-ads.js";
 
 // Access comes straight after the intro (moved up from before Next steps in b74).
 // Meet the team (b79) is drawn on the intro page since b86 (embedIn).
@@ -52,6 +53,7 @@ export const KICKOFF = [
   // competitors: dropped from the kickoff in b99 (the sales call keeps its own)
   services,
   locations,
+  ads,
   brand,
   profiles,
   nextsteps,
