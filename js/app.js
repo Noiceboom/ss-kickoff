@@ -935,6 +935,14 @@ document.addEventListener("click", (e) => {
     render(); queueSave(); return;
   }
 
+  // b105: a module-owned button (e.g. the Ads schedule presets)
+  if ((el = t.closest("[data-act]"))) {
+    const [mod, arg] = el.getAttribute("data-act").split("|");
+    const owner = byId.get(mod);
+    if (owner && owner.act) { owner.act(R.state, arg); render(); queueSave(); }
+    return;
+  }
+
   if ((el = t.closest("[data-toggle]"))) {
     const [mod, key] = el.getAttribute("data-toggle").split("|");
     S.setField(R.state, mod, key, S.getField(R.state, mod, key, false) ? "" : true);

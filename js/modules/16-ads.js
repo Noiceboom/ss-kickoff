@@ -10,8 +10,8 @@
 // Only the channels switched on in "What we're providing" on the intro
 // show a card. Kickoff only (b102).
 
-import { sectionHeadFor, skipRow, field, chipGroup, slider, statusFor, filled, money } from "../ui.js";
-import { isSkipped, slot } from "../state.js";
+import { sectionHeadFor, skipRow, field, chipGroup, slider, statusFor, filled, money, esc } from "../ui.js";
+import { isSkipped, slot, getField, setField } from "../state.js";
 import { OFFER, serviceOn } from "./00-intro.js";
 
 const ID = "ads";
@@ -74,6 +74,106 @@ const label = (list, val) => {
   const hit = list.find((o) => o.value === val);
   return hit ? hit.label : val || "";
 };
+
+/* ── b105: when Google Ads runs, day by day ──────────── */
+
+export const DAYS = [
+  ["mon", "Monday"], ["tue", "Tuesday"], ["wed", "Wednesday"], ["thu", "Thursday"],
+  ["fri", "Friday"], ["sat", "Saturday"], ["sun", "Sunday"],
+];
+const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri"];
+const ALL_DAY = ["00:00", "23:59"];
+
+const from = (d) => "run_" + d + "_from";
+const to = (d) => "run_" + d + "_to";
+const off = (d) => "run_" + d + "_off";
+
+/** "08:00" → "8am", "17:30" → "5:30pm". */
+function clock(t) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(t || "");
+  if (!m) return t || "";   // anything that isn't a clock time reads out as typed
+  let h = Number(m[1]);
+  const min = m[2];
+  const pm = h >= 12;
+  h = h % 12 || 12;
+  return h + (min === "00" ? "" : ":" + min) + (pm ? "pm" : "am");
+}
+
+/** One day as words, or "" when nothing was set. */
+function dayText(s, d) {
+  if (s[off(d)]) return "off";
+  const a = s[from(d)], b = s[to(d)];
+  if (!filled(a) && !filled(b)) return "";
+  if (a === ALL_DAY[0] && b === ALL_DAY[1]) return "all day";
+  return (clock(a) || "?") + "–" + (clock(b) || "?");
+}
+
+/** "Mon–Fri 8am–5pm · Sat 9am–1pm · Sun off" */
+export function scheduleText(s) {
+  const per = DAYS.map(([d]) => dayText(s, d));
+  if (!per.some(Boolean)) return "";
+  if (per.every((x) => x === "all day")) return "24/7";
+  const out = [];
+  let i = 0;
+  while (i < 7) {
+    let j = i;
+    while (j + 1 < 7 && per[j + 1] === per[i]) j++;
+    if (per[i]) {
+      const a = DAYS[i][1].slice(0, 3), b = DAYS[j][1].slice(0, 3);
+      out.push((i === j ? a : a + "–" + b) + " " + per[i]);
+    }
+    i = j + 1;
+  }
+  return out.join(" · ");
+}
+
+function setDay(state, d, a, b) {
+  setField(state, ID, from(d), a);
+  setField(state, ID, to(d), b);
+  setField(state, ID, off(d), "");
+}
+
+function schedule(s, state) {
+  const theirs = [getField(state, "company", "hoursWeekday"), getField(state, "company", "hoursWeekend")];
+  const note = filled(theirs[0]) || filled(theirs[1])
+    ? '<div class="help" style="margin-top:6px">Their hours on the Company page: ' +
+        (filled(theirs[0]) ? "Mon–Fri " + esc(theirs[0]) : "") +
+        (filled(theirs[0]) && filled(theirs[1]) ? " · " : "") +
+        (filled(theirs[1]) ? "Sat–Sun " + esc(theirs[1]) : "") + "</div>"
+    : "";
+  const rows = DAYS.map(([d, name]) => {
+    const isOff = !!s[off(d)];
+    const dis = isOff ? " disabled" : "";
+    return (
+      '<div class="schedrow' + (isOff ? " off" : "") + '">' +
+        '<span class="sd">' + name + "</span>" +
+        '<input type="time" data-f="ads|' + from(d) + '" value="' + esc(s[from(d)] || "") + '"' + dis +
+          ' aria-label="' + name + ' start">' +
+        '<span class="st">to</span>' +
+        '<input type="time" data-f="ads|' + to(d) + '" value="' + esc(s[to(d)] || "") + '"' + dis +
+          ' aria-label="' + name + ' end">' +
+        '<button class="tog' + (isOff ? "" : " on") + '" data-act="ads|day_' + d + '" aria-pressed="' + (!isOff) + '">' +
+          '<span class="sw"></span><span class="lbl">' + (isOff ? "Off" : "Running") + "</span></button>" +
+      "</div>"
+    );
+  }).join("");
+  const preset = (arg, lab) => '<button class="btn ghost sm" data-act="ads|' + arg + '">' + lab + "</button>";
+  return (
+    '<div class="f wide" style="margin-top:6px">' +
+      "<label>When should ads run?</label>" +
+      '<div class="schedpresets">' +
+        preset("weekdays", "Mon–Fri 8am–5pm") +
+        preset("everyday", "Every day 7am–9pm") +
+        preset("always", "24/7") +
+        preset("copymon", "Copy Monday to weekdays") +
+        preset("clear", "Clear") +
+      "</div>" +
+      '<div class="sched">' + rows + "</div>" +
+      '<div class="help">In their time zone. Ads that ring an unanswered phone at 9pm are wasted money, so match this to when someone actually picks up.</div>' +
+      note +
+    "</div>"
+  );
+}
 
 function card(title, body) {
   return '<div class="card"><div class="mlabel">' + title + "</div>" + body + "</div>";
@@ -139,12 +239,7 @@ export default {
           help: "The line that should ring when someone calls from an ad. We put a tracking number in front of it.",
         }) +
       "</div>" +
-      chipGroup(ID, "gadsLeads", "Calls only, or forms too?", s.gadsLeads, GADS_LEADS, {
-        help: "Forms bring more leads; some owners only want the phone to ring.",
-      }) +
-      chipGroup(ID, "gadsHours", "When should ads run?", s.gadsHours, GADS_HOURS, {
-        help: "Ads that ring an unanswered phone at 9pm are wasted money.",
-      })) : "";
+      schedule(s, ctx.state)) : "";
 
     const lsa = on.includes("lsa") ? card("Local Services Ads",
       '<div class="fields sliders" style="margin-top:22px">' +
@@ -195,6 +290,30 @@ export default {
     );
   },
 
+  /** Preset buttons on the schedule (app.js routes [data-act] here). */
+  act(state, arg) {
+    if (arg.indexOf("day_") === 0) {
+      const d = arg.slice(4);
+      setField(state, ID, off(d), (state.m[ID] || {})[off(d)] ? "" : true);
+    } else if (arg === "weekdays") {
+      for (const d of WEEKDAYS) setDay(state, d, "08:00", "17:00");
+      for (const d of ["sat", "sun"]) { setField(state, ID, from(d), ""); setField(state, ID, to(d), ""); setField(state, ID, off(d), true); }
+    } else if (arg === "everyday") {
+      for (const [d] of DAYS) setDay(state, d, "07:00", "21:00");
+    } else if (arg === "always") {
+      for (const [d] of DAYS) setDay(state, d, ALL_DAY[0], ALL_DAY[1]);
+    } else if (arg === "copymon") {
+      const s = state.m[ID] || {};
+      for (const d of WEEKDAYS.slice(1)) {
+        setField(state, ID, from(d), s[from("mon")] || "");
+        setField(state, ID, to(d), s[to("mon")] || "");
+        setField(state, ID, off(d), s[off("mon")] ? true : "");
+      }
+    } else if (arg === "clear") {
+      for (const [d] of DAYS) { setField(state, ID, from(d), ""); setField(state, ID, to(d), ""); setField(state, ID, off(d), ""); }
+    }
+  },
+
   status(ctx) {
     const keys = adChannels(ctx.state).map((c) => c[2]);
     if (!keys.length) return "done";
@@ -218,8 +337,8 @@ export default {
     put("Leads go to", s.leadsTo);
     put("Books jobs in", label(CRM, s.crm));
     put("Google Ads phone", s.gadsPhone);
-    put("Google Ads leads", label(GADS_LEADS, s.gadsLeads));
-    put("Google Ads run", label(GADS_HOURS, s.gadsHours));
+    put("Google Ads run", scheduleText(s) || label(GADS_HOURS, s.gadsHours));
+    put("Google Ads leads", label(GADS_LEADS, s.gadsLeads));   // pre-b105 docs
     put("LSA phone", s.lsaPhone);
     put("LSA profile", label(LSA_PROFILE, s.lsaProfile));
     put("License and insurance", label(LSA_DOCS, s.lsaDocs));

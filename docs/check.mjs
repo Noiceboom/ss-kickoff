@@ -2637,6 +2637,24 @@ for (const m of MODULES) {
     if (fresh.indexOf("budgetGads") < 0 || fresh.indexOf("budgetLsa") < 0) fail("Ads is missing the Google Ads or LSA budget");
     if (fresh.indexOf("budgetMeta") > -1) fail("Ads shows Meta when Meta is not in the plan");
     if (fresh.indexOf('data-f="ads|leadsTo"') > -1) fail("Ads still asks where leads should go");
+    if (fresh.indexOf('data-chip="ads|gadsLeads') > -1) fail("Ads still asks calls only or forms too");
+    for (const d of ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]) {
+      if (fresh.indexOf('data-f="ads|run_' + d + '_from"') < 0) fail(`Ads schedule is missing ${d}`);
+    }
+    {
+      const sch = S.fresh();
+      adsMod.act(sch, "weekdays");
+      const txt = adsMod.summary(ctxFor(bfp, sch)).rows.find((r) => r[0] === "Google Ads run");
+      if (!txt || txt[1] !== "Mon–Fri 8am–5pm · Sat–Sun off") fail(`Ads weekday preset read out as "${txt && txt[1]}"`);
+      adsMod.act(sch, "always");
+      const all = adsMod.summary(ctxFor(bfp, sch)).rows.find((r) => r[0] === "Google Ads run");
+      if (!all || all[1] !== "24/7") fail(`Ads 24/7 preset read out as "${all && all[1]}"`);
+      sch.m.ads.run_sat_from = "09:00"; sch.m.ads.run_sat_to = "13:30";
+      adsMod.act(sch, "day_sun");
+      if (sch.m.ads.run_sun_off !== true) fail("the Sunday switch did not turn Sunday off");
+      const mixed = adsMod.summary(ctxFor(bfp, sch)).rows.find((r) => r[0] === "Google Ads run");
+      if (!mixed || mixed[1] !== "Mon–Fri all day · Sat 9am–1:30pm · Sun off") fail(`Ads mixed schedule read out as "${mixed && mixed[1]}"`);
+    }
     for (const k of ["gadsPhone", "lsaPhone"]) {
       if (fresh.indexOf('data-f="ads|' + k + '"') < 0) fail(`Ads has no "${k}" field`);
     }
