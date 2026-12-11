@@ -3621,6 +3621,12 @@ for (const m of MODULES) {
   const named = S.fresh(); S.setField(named, "company", "businessName", "Benjamin Franklin Plumbing");
   const accN = MODULES.find((m) => m.id === "access").render({ ...ctxFor(bfp, named), num: "01" });
   if (accN.indexOf('data-copy="ppc+benjaminfranklinplumbing@servicescalers.com"') === -1) fail("the Access page has no copyable PPC email");
+  for (const mod of [MODULES, DISCOVERY]) {
+    const co = mod.find((m) => m.id === "company");
+    if (co && co.render({ ...ctxFor(bfp, S.fresh(), mod === DISCOVERY ? "discovery" : undefined), num: "02" }).indexOf("Best way to reach them") > -1) {
+      fail("the company screen still asks for the best way to reach them");
+    }
+  }
   for (const f of ["index.html", "discovery/index.html"]) {
     const h = readFileSync(new URL("../" + f, import.meta.url), "utf8");
     for (const icon of ["favicon.svg", "favicon-32.png", "apple-touch-icon.png"]) {

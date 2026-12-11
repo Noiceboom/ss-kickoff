@@ -146,17 +146,6 @@ export default {
           field(ID, "contactRole", "Role", v("contactRole"), {
             placeholder: "Owner", help: t("contactRole"),
           }) +
-          field(ID, "contactPref", "Best way to reach them", v("contactPref"), {
-            type: "select",
-            options: [
-              { value: "", label: "—" },
-              { value: "text", label: "Text" },
-              { value: "call", label: "Call" },
-              { value: "email", label: "Email" },
-              { value: "slack", label: "Slack / Teams" },
-            ],
-            help: "Get this right and everything moves faster.",
-          }) +
         "</div>" +
 
         '<div style="margin-top:30px;padding-top:24px;border-top:1px solid var(--line)">' +
