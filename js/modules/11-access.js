@@ -21,7 +21,7 @@ import {
   esc, sectionHead, skipRow, field, rowGroup, statusPicker, chipGroup,
   STATUSES, ICON, filled,
 } from "../ui.js";
-import { isSkipped, slot, getRows } from "../state.js";
+import { isSkipped, slot, getRows, getField } from "../state.js";
 
 const ID = "access";
 
@@ -66,6 +66,16 @@ const EXTRA = EXTRA_ACCOUNTS;
 const BY_KEY = {};
 CORE.concat(EXTRA).forEach((a) => { BY_KEY[a.key] = a; });
 
+// The email to give when an account wants an address to add us (b90):
+// ppc+<business name, letters and digits only>@servicescalers.com.
+export function ppcEmail(name) {
+  const h = String(name || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]/g, "");
+  return h ? "ppc+" + h + "@servicescalers.com" : "";
+}
+
+// Kept so a doc saved before b90 still reads its answer in the readout;
+// the screen no longer asks.
 const LEADSIE = [
   { value: "notsent", label: "Not sent yet" },
   { value: "sent", label: "Sent" },
@@ -144,6 +154,7 @@ export default {
     const on = extrasOn(s);
 
     const chosen = EXTRA.filter((a) => on.indexOf(a.key) > -1);
+    const email = ppcEmail(getField(ctx.state, "company", "businessName", "") || (ctx.client.client || {}).name);
 
     return (
       sectionHead(ctx.num, this.title, this.lede) +
@@ -170,17 +181,21 @@ export default {
           '<code>' + esc(TWOFA_PHONE) + "</code>" +
           '<button class="btn sm" data-copy="' + esc(TWOFA_PHONE) + '">Copy number</button>' +
         "</div>" +
-        '<div style="margin-top:20px">' +
-          chipGroup(ID, "leadsie", "Where did it get to?", s.leadsie, LEADSIE, {
-            help: "If it's still “Sent” when the call ends, that's the first follow-up.",
-          }) +
+        '<div style="font-size:14px;color:var(--muted);margin-top:18px;line-height:1.5">' +
+          "<strong>Email for this account.</strong> If an account asks for an email " +
+          "address to add us, give it this one." +
         "</div>" +
-        '<div class="fields one" style="margin-top:18px">' +
-          field(ID, "leadsieWho", "Who's clicking it?", v("leadsieWho"), {
-            placeholder: "Mike — he's the one with the Google login",
-            help: "It has to be whoever is actually signed in to the accounts, not whoever answers email.",
-          }) +
-        "</div>" +
+        (email
+          ? '<div class="linkrow" style="margin-top:10px">' +
+              '<code>' + esc(email) + "</code>" +
+              '<button class="btn sm" data-copy="' + esc(email) + '">Copy email</button>' +
+            "</div>"
+          : '<div class="linkrow" style="margin-top:10px">' +
+              '<code style="color:var(--faint)">ppc+companyname@servicescalers.com</code>' +
+            "</div>" +
+            '<div style="font-size:13px;color:var(--muted);margin-top:6px">' +
+              "Fill in the business name on the Company page and the real address appears here." +
+            "</div>") +
       "</div>" +
 
       '<div class="card">' +
@@ -240,7 +255,15 @@ export default {
     if (lead) meta.push(["Leadsie link", lead.label]);
     if (filled(s.leadsieWho)) meta.push(["Clicking it", s.leadsieWho]);
 
-    if (!filled(s.leadsie) || s.leadsie === "notsent") {
+    if (!filled(s.leadsie)) {
+      // b90: the screen no longer tracks the link, so the recap always
+      // carries the ask unless an older doc recorded it as connected.
+      open.push({
+        what: "Connect accounts through the Leadsie link",
+        detail: "One link covers most of the Google and Meta access. Send it on the call.",
+        ask: "Click the access link we send you. It connects your Google and Meta accounts in one go — no passwords, and you can revoke it any time.",
+      });
+    } else if (s.leadsie === "notsent") {
       open.push({
         what: "Leadsie link not sent",
         detail: "One link covers most of the Google and Meta access — send it before anything else.",

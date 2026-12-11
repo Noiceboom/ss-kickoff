@@ -3605,6 +3605,12 @@ for (const m of MODULES) {
 
   const acc = MODULES.find((m) => m.id === "access").render({ ...ctxFor(bfp, S.fresh()), num: "01" });
   if (acc.indexOf("No credentials in this document") > -1) fail("the Access page still has the no-credentials box");
+  if (acc.indexOf("Where did it get to?") > -1 || acc.indexOf("Who's clicking it?") > -1) fail("the Access page still asks where the Leadsie link got to, or who's clicking it");
+  const ACC = await import(url("js/modules/11-access.js"));
+  if (ACC.ppcEmail("Carl's AC & Appliance") !== "ppc+carlsacappliance@servicescalers.com") fail("the PPC email is built wrong: " + ACC.ppcEmail("Carl's AC & Appliance"));
+  const named = S.fresh(); S.setField(named, "company", "businessName", "Benjamin Franklin Plumbing");
+  const accN = MODULES.find((m) => m.id === "access").render({ ...ctxFor(bfp, named), num: "01" });
+  if (accN.indexOf('data-copy="ppc+benjaminfranklinplumbing@servicescalers.com"') === -1) fail("the Access page has no copyable PPC email");
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   if (!/function takesNote\(m\) \{ return false; \}/.test(app)) fail("screens still draw their own note box");
 }
