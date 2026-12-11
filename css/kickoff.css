@@ -1060,3 +1060,15 @@ span.nt-pg{cursor:default}
 .schedrow.off input[type=time]{opacity:.35}
 .schedrow.off .sd{color:var(--muted)}
 @media (max-width:640px){.schedrow{grid-template-columns:1fr 1fr;}.schedrow .sd{grid-column:1/-1}.schedrow .st{display:none}}
+
+/* b106: Ads busy/slow months */
+.months{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px}
+.mon{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:12px;cursor:pointer;
+  background:var(--light);border:1px solid var(--line);color:var(--char);font:inherit}
+.mon .mn{font-weight:700;font-size:15px}
+.mon .ms{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.mon.busy{background:var(--orange);border-color:var(--orange);color:#fff}
+.mon.busy .ms{color:#fff}
+.mon.slow{background:var(--char);border-color:var(--char);color:var(--cream,#f9f1de)}
+.mon.slow .ms{color:var(--cream,#f9f1de)}
+@media (max-width:640px){.months{grid-template-columns:repeat(4,1fr)}}

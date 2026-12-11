@@ -175,6 +175,50 @@ function schedule(s, state) {
   );
 }
 
+/* ── b106: busy, slow or normal, month by month ─────── */
+
+export const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const MONTH_NAME = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const SEASON_NEXT = { "": "busy", busy: "slow", slow: "" };
+const seasonKey = (m) => "season_" + m;
+
+function seasonsPicker(s) {
+  const tiles = MONTHS.map((m, i) => {
+    const st = s[seasonKey(m)] || "";
+    return '<button class="mon' + (st ? " " + st : "") + '" data-act="ads|month_' + m + '" aria-label="' +
+      MONTH_NAME[i] + ": " + (st || "normal") + '">' +
+      '<span class="mn">' + MONTH_NAME[i] + '</span><span class="ms">' + (st || "normal") + "</span></button>";
+  }).join("");
+  return (
+    '<div class="f wide" style="margin-top:4px">' +
+      "<label>Busy and slow months</label>" +
+      '<div class="months">' + tiles + "</div>" +
+      '<div class="help">Click a month to cycle it: normal, busy, slow. Decides when budget goes up and down through the year.</div>' +
+    "</div>"
+  );
+}
+
+/** "Jun–Aug" style runs of consecutive months with the same setting. */
+function monthRuns(s, want) {
+  const out = [];
+  let i = 0;
+  while (i < 12) {
+    if ((s[seasonKey(MONTHS[i])] || "") !== want) { i++; continue; }
+    let j = i;
+    while (j + 1 < 12 && (s[seasonKey(MONTHS[j + 1])] || "") === want) j++;
+    out.push(i === j ? MONTH_NAME[i] : MONTH_NAME[i] + "–" + MONTH_NAME[j]);
+    i = j + 1;
+  }
+  return out.join(", ");
+}
+
+/** "2027-01-05" → "Jan 5, 2027"; anything else reads out as typed. */
+function niceDate(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || "");
+  if (!m) return v || "";
+  return MONTH_NAME[Number(m[2]) - 1] + " " + Number(m[3]) + ", " + m[1];
+}
+
 function card(title, body) {
   return '<div class="card"><div class="mlabel">' + title + "</div>" + body + "</div>";
 }
@@ -202,15 +246,12 @@ export default {
 
     const basics = card("The basics, for every channel",
       '<div class="fields two" style="margin-top:16px">' +
-        field(ID, "launch", "When can we go live?", v("launch"), {
-          placeholder: "As soon as access is in",
-          help: "Any date that matters: a slow month coming, a promo, a new truck on the road.",
-        }) +
-        field(ID, "seasons", "Busy and slow months", v("seasons"), {
-          placeholder: "Slammed June to August, dead in February",
-          help: "Decides when budget goes up and down through the year.",
+        field(ID, "launch", "When can we go live?", /^\d{4}-\d{2}-\d{2}$/.test(v("launch")) ? v("launch") : "", {
+          type: "date",
+          help: "Pick the target date. Leave it blank for as soon as access is in.",
         }) +
       "</div>" +
+      seasonsPicker(s) +
       '<div class="fields one" style="margin-top:4px">' +
         field(ID, "offers", "Offers we can advertise", v("offers"), {
           type: "longtext", rows: 2,
@@ -292,7 +333,10 @@ export default {
 
   /** Preset buttons on the schedule (app.js routes [data-act] here). */
   act(state, arg) {
-    if (arg.indexOf("day_") === 0) {
+    if (arg.indexOf("month_") === 0) {
+      const k = seasonKey(arg.slice(6));
+      setField(state, ID, k, SEASON_NEXT[(state.m[ID] || {})[k] || ""]);
+    } else if (arg.indexOf("day_") === 0) {
       const d = arg.slice(4);
       setField(state, ID, off(d), (state.m[ID] || {})[off(d)] ? "" : true);
     } else if (arg === "weekdays") {
@@ -330,8 +374,10 @@ export default {
 
     const total = on.reduce((n, c) => n + (Number(String(s[c[2]] || "").replace(/[^0-9.]/g, "")) || 0), 0);
     put("Total ad budget", total ? money(total) + " a month" : "");
-    put("Go live", s.launch);
-    put("Busy and slow months", s.seasons);
+    put("Go live", niceDate(s.launch));
+    put("Busy months", monthRuns(s, "busy"));
+    put("Slow months", monthRuns(s, "slow"));
+    put("Busy and slow months", s.seasons);   // pre-b106 free text
     put("Offers", s.offers);
     put("Jobs or areas to avoid", s.avoid);
     put("Leads go to", s.leadsTo);

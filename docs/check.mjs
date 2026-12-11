@@ -2638,6 +2638,21 @@ for (const m of MODULES) {
     if (fresh.indexOf("budgetMeta") > -1) fail("Ads shows Meta when Meta is not in the plan");
     if (fresh.indexOf('data-f="ads|leadsTo"') > -1) fail("Ads still asks where leads should go");
     if (fresh.indexOf('data-chip="ads|gadsLeads') > -1) fail("Ads still asks calls only or forms too");
+    if (!/type="date" data-f="ads\|launch"/.test(fresh)) fail("Ads go-live is not a date picker");
+    if ((fresh.match(/data-act="ads\|month_/g) || []).length !== 12) fail("Ads does not show all 12 months");
+    {
+      const ms = S.fresh();
+      for (const m of ["jun", "jul", "aug"]) adsMod.act(ms, "month_" + m);
+      adsMod.act(ms, "month_feb"); adsMod.act(ms, "month_feb");
+      adsMod.act(ms, "month_dec"); adsMod.act(ms, "month_dec"); adsMod.act(ms, "month_dec");
+      ms.m.ads.launch = "2027-01-05";
+      const r = adsMod.summary(ctxFor(bfp, ms)).rows;
+      const get = (k) => (r.find((x) => x[0] === k) || [])[1];
+      if (get("Busy months") !== "Jun–Aug") fail(`busy months read out as "${get("Busy months")}"`);
+      if (get("Slow months") !== "Feb") fail(`slow months read out as "${get("Slow months")}"`);
+      if (ms.m.ads.season_dec) fail("clicking a month three times did not return it to normal");
+      if (get("Go live") !== "Jan 5, 2027") fail(`go-live read out as "${get("Go live")}"`);
+    }
     for (const d of ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]) {
       if (fresh.indexOf('data-f="ads|run_' + d + '_from"') < 0) fail(`Ads schedule is missing ${d}`);
     }
