@@ -18,7 +18,8 @@ import { humanSize, MAX_MB } from "../assets.js";
 
 const ID = "brand";
 
-const CORE = ["logoStatus", "colors", "photoStatus"];
+// b101: the logo and guide chip questions are gone; older answers still read out.
+const CORE = ["colors", "photoStatus"];
 
 const LOGO = [
   { value: "vector", label: "Have vector" },
@@ -79,10 +80,7 @@ export default {
 
       '<div class="card">' +
         '<div class="mlabel">Logo</div>' +
-        chipGroup(ID, "logoStatus", "What have they got?", s.logoStatus, LOGO, {
-          help: "Vector means .ai / .eps / .svg. A 400px PNG off the old site is raster only.",
-        }) +
-        '<div class="fields one" style="margin-top:20px">' +
+        '<div class="fields one" style="margin-top:16px">' +
           upload(ID, "logoFile", "Upload it", s.logoFile, {
             accept: "image/*,.ai,.eps,.svg,.pdf",
             cta: "Choose a logo file",
@@ -102,20 +100,15 @@ export default {
 
       '<div class="card">' +
         '<div class="mlabel">Brand guide</div>' +
-        chipGroup(ID, "guideStatus", "Is anything written down?", s.guideStatus, GUIDE, {
-          help: "Even a one-page PDF from whoever built the truck wrap counts.",
-        }) +
-        (s.guideStatus && s.guideStatus !== "no"
-          ? '<div class="fields one" style="margin-top:20px">' +
-              upload(ID, "guideFile", "Upload the guide", s.guideFile, {
-                accept: ".pdf,image/*,.doc,.docx,.ai,.indd",
-                cta: "Choose the brand guide",
-                hint: "PDF or images · up to " + MAX_MB + "MB",
-                previewUrl: files.guideUrl,
-                sizeLabel: s.guideFile ? humanSize(s.guideFile.size) : "",
-              }) +
-            "</div>"
-          : "") +
+        '<div class="fields one" style="margin-top:16px">' +
+          upload(ID, "guideFile", "Upload the guide", s.guideFile, {
+            accept: ".pdf,image/*,.doc,.docx,.ai,.indd",
+            cta: "Choose the brand guide",
+            hint: "PDF or images · up to " + MAX_MB + "MB",
+            previewUrl: files.guideUrl,
+            sizeLabel: s.guideFile ? humanSize(s.guideFile.size) : "",
+          }) +
+        "</div>" +
         '<div class="fields two" style="margin-top:20px">' +
           field(ID, "colors", "Brand colors", v("colors"), {
             placeholder: "#1B4D3E green, #DDB458 gold, white",

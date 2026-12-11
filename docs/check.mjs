@@ -2426,11 +2426,10 @@ for (const m of MODULES) {
     }
     if ((html.match(/data-scale-field=/g) || []).length < 5) fail("the tone scales are missing");
     if (html.indexOf('data-putfile="brand|logoFile"') < 0) fail("the logo upload is missing");
-    // the guide upload only appears once they say they have one
-    const withGuide = S.fresh();
-    withGuide.m.brand = { guideStatus: "yes" };
-    if (brandMod.render(ctxFor(bfp, withGuide)).indexOf('data-putfile="brand|guideFile"') < 0) {
-      fail("the brand-guide upload did not appear when they said they have one");
+    // b101: the guide upload is always there, and the two chip questions are gone
+    if (html.indexOf('data-putfile="brand|guideFile"') < 0) fail("the brand-guide upload is missing");
+    for (const gone of ["What have they got?", "Is anything written down?", 'data-chip="brand|logoStatus', 'data-chip="brand|guideStatus']) {
+      if (html.indexOf(gone) > -1) fail(`the brand screen still shows "${gone}"`);
     }
 
     // scales must start unset — a scale sitting at centre reads as an answer
