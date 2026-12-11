@@ -138,7 +138,8 @@ export const COPY = {
   },
 };
 
-const CORE = ["revNow", "revTarget", "budget", "closeRate", "capacity"];
+// b96: the marketing spend card is gone, so budget no longer counts toward done.
+const CORE = ["revNow", "revTarget", "closeRate", "capacity"];
 
 const HORIZONS = ["90 days", "6 months", "12 months"];
 
@@ -386,25 +387,6 @@ export default {
       "</div>" +
 
       '<div class="card">' +
-        '<div class="mlabel">' + t("budgetLabel") + "</div>" +
-        '<div class="fields sliders" style="margin-top:22px">' +
-          slider(ID, "budget", "Marketing budget per month", v("budget"), {
-            ...SCALE.budget, check: "goals:fix_budget", start: 8000, help: t("budget"),
-          }) +
-          slider(ID, "adSpend", "Of that, ad spend", v("adSpend"), {
-            ...SCALE.budget, check: "goals:fix_adSpend", start: 5000,
-            help: "What reaches the platforms, separate from what it costs to have it run.",
-          }) +
-        "</div>" +
-        derived("goals:cpl") +
-        '<div class="fields two" style="margin-top:24px">' +
-          field(ID, "budgetFlex", "Is that number movable?", v("budgetFlex"), {
-            type: "select", options: BUDGET_FLEX, help: t("budgetFlex"),
-          }) +
-        "</div>" +
-      "</div>" +
-
-      '<div class="card">' +
         "<h3>What matters most</h3>" +
         '<div style="font-size:14px;color:var(--muted);margin-top:5px">' +
           t("mattersLede") +
@@ -596,10 +578,6 @@ export default {
     put("Winning in 90 days", s.win90);
 
     const open = [];
-    if (filled(s.revTarget) && !filled(s.budget)) {
-      open.push({ what: "Marketing budget", detail: "They named a target but no budget — nothing can be scoped against that",
-        ask: "Confirm the monthly marketing budget you're comfortable with." });
-    }
     if (!filled(s.capacity)) {
       open.push({ what: "Capacity ceiling", detail: "We don't know how much more work they can actually take",
         ask: "Let us know how much extra work you can take on before it becomes a problem." });

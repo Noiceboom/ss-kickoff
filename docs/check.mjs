@@ -321,8 +321,6 @@ const UNSAFE_FOR_A_PROSPECT = [
   "what we can afford to pay for a lead",
   "An average month, not their best one",
   "in their head",
-  "If they won't name a number",
-  "build to a cap or build to a return",
   "the reporting never becomes a fight",
   "Real numbers, not the ones on the website",
   "a precise dodge",
@@ -2561,8 +2559,12 @@ for (const m of MODULES) {
   const go = kick("goals");
   if (go.keys.has("horizon")) fail('kickoff/goals still asks "By when?"');
   for (const k of ["revNow", "revTarget", "leadsNow", "leadsTarget", "apptsNow",
-                   "speedToLead", "closeRate", "avgTicket", "reviewRate", "budget", "adSpend"]) {
+                   "speedToLead", "closeRate", "avgTicket", "reviewRate"]) {
     if (!go.keys.has(k)) fail(`kickoff/goals is missing "${k}"`);
+  }
+  // b96: the marketing spend card is gone from the kickoff
+  for (const k of ["budget", "adSpend", "budgetFlex"]) {
+    if (go.keys.has(k)) fail(`kickoff/goals still asks "${k}"`);
   }
   // Today is the whole funnel in one card, and the goals card follows it
   // directly, so the gap is never something you have to hold in your head.
