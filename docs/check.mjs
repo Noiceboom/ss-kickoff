@@ -317,11 +317,9 @@ for (const [label, client] of [["bfp-kc", bfp], ["template", tpl]]) {
 const UNSAFE_FOR_A_PROSPECT = [
   // 02 goals
   "that itself is a finding",
-  "Make them pick",
   "what we can afford to pay for a lead",
   "An average month, not their best one",
   "in their head",
-  "the reporting never becomes a fight",
   "Real numbers, not the ones on the website",
   "a precise dodge",
   "then regrets in month two",
@@ -331,7 +329,6 @@ const UNSAFE_FOR_A_PROSPECT = [
   "Where they are today",
   "Where they want to be",
   "What they can actually absorb",
-  "If they could only keep one",
   "could they take?",
   // 03 marketing
   "Including the freelancer nobody counts as an agency",
@@ -2562,8 +2559,8 @@ for (const m of MODULES) {
                    "speedToLead", "closeRate", "avgTicket", "reviewRate"]) {
     if (!go.keys.has(k)) fail(`kickoff/goals is missing "${k}"`);
   }
-  // b96: the marketing spend card is gone from the kickoff
-  for (const k of ["budget", "adSpend", "budgetFlex"]) {
+  // b96/b97: the marketing spend and "What matters most" cards are gone from the kickoff
+  for (const k of ["budget", "adSpend", "budgetFlex", "priority", "goodLead"]) {
     if (go.keys.has(k)) fail(`kickoff/goals still asks "${k}"`);
   }
   // Today is the whole funnel in one card, and the goals card follows it

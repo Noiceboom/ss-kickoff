@@ -386,18 +386,6 @@ export default {
         "</div>" +
       "</div>" +
 
-      '<div class="card">' +
-        "<h3>What matters most</h3>" +
-        '<div style="font-size:14px;color:var(--muted);margin-top:5px">' +
-          t("mattersLede") +
-        "</div>" +
-        chipGroup(ID, "priority", t("priorityLabel"), s.priority, PRIORITIES, {
-          help: t("priority"),
-        }) +
-        chipGroup(ID, "goodLead", "What counts as a good lead", s.goodLead, GOOD_LEAD, {
-          help: t("goodLead"),
-        }) +
-      "</div>" +
 
       '<div class="card">' +
         '<div class="mlabel">' + t("capacityLabel") + "</div>" +
@@ -585,10 +573,6 @@ export default {
     if (!filled(s.closeRate)) {
       open.push({ what: "Sales booking rate", detail: "Unknown — we can't work out what a lead is worth to them",
         ask: "Send us your close rate if you track it — it tells us what a lead is worth." });
-    }
-    if (!filled(s.goodLead)) {
-      open.push({ what: "Definition of a good lead", detail: "Unsettled — this is what reporting arguments are made of",
-        ask: "Agree with us what counts as a good lead, so we're measuring the same thing." });
     }
     if (s.budgetFlex === "unsure") {
       open.push({ what: "Budget flexibility", detail: "They weren't sure whether the number can move" });
