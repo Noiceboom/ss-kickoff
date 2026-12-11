@@ -2637,11 +2637,17 @@ for (const m of MODULES) {
       if (html.indexOf(gone) > -1) fail(`Next steps still shows the revenue plan: "${gone}"`);
     }
     for (const want of ['data-f="nextsteps|launchDate"', 'data-f="nextsteps|launchTime"', 'data-act="nextsteps|week"',
-      "The journey to launch", "What we&rsquo;re doing for you", "Your homework", "Launch call. We switch everything on together."]) {
+      "The journey to launch", "Your homework", "Launch call. We switch everything on together."]) {
       if (html.indexOf(want) < 0) fail(`Next steps is missing ${want}`);
     }
-    if (html.indexOf("<h3>Google Ads</h3>") < 0 || html.indexOf("<h3>Website</h3>") < 0) fail("Next steps does not list the work for services in the plan");
-    if (html.indexOf("<h3>Meta</h3>") > -1) fail("Next steps lists work for Meta when Meta is out of the plan");
+    // b112: "What we're doing for you" is switched off for now; the work
+    // list behind it is still checked, so it comes back as it was.
+    const NS = await import(url("js/modules/14-nextsteps.js"));
+    const shown = html.indexOf("What we&rsquo;re doing for you") > -1;
+    if (shown !== NS.SHOW_WORK) fail("\"What we're doing for you\" is " + (shown ? "showing" : "hidden") + " but SHOW_WORK is " + NS.SHOW_WORK);
+    const work0 = NS.workFor(ctxFor(bfp, st)).map((w) => w.name);
+    if (work0.indexOf("Google Ads") < 0 || work0.indexOf("Website") < 0) fail("the work list misses services in the plan");
+    if (work0.indexOf("Meta") > -1) fail("the work list has Meta when Meta is out of the plan");
 
     // homework: a client task from the Notes panel shows, a task for us does not
     S.addCallNote(st, "brand", "Send us the truck wrap files", "Sam", "task-client");
@@ -2650,9 +2656,11 @@ for (const m of MODULES) {
     const h2 = ns.render({ ...ctxFor(bfp, st), num: "11" });
     if (h2.indexOf("Send us the truck wrap files") < 0) fail("a client task from the Notes panel is not in the homework");
     if (h2.indexOf("Chase the old agency") > -1) fail("a task for us leaked into the client's homework");
-    if (h2.indexOf("Launch at $4,000 a month in ad spend.") < 0) fail("the Google Ads work does not pick up its budget from Ads");
+    const gads = NS.workFor(ctxFor(bfp, st)).find((w) => w.key === "gads");
+    if (gads.lines.indexOf("Launch at $4,000 a month in ad spend.") < 0) fail("the Google Ads work does not pick up its budget from Ads");
 
     let sum = ns.summary({ ...ctxFor(bfp, st), num: "11" });
+    if (!NS.SHOW_WORK && sum.rows.some((r) => r[0] === "Google Ads")) fail("the readout still lists the per-service work while the section is off");
     const hw = (sum.rows.find((r) => r[0] === "Your homework") || [])[1] || "";
     if (hw.indexOf("1. Send us the truck wrap files") !== 0) fail("the readout's homework does not lead with the client task");
     if (!sum.open.some((o) => o.what === "Launch call")) fail("no open item while the launch call is not booked");

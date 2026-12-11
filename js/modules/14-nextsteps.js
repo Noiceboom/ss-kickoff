@@ -165,6 +165,10 @@ function detailFor(ctx, key) {
   return [];
 }
 
+// b112: "What we're doing for you" is off the page and out of the readout
+// for now. Flip this to true to bring the section back as it was.
+export const SHOW_WORK = false;
+
 /** [{ name, lines[] }] for every service in the plan. */
 export function workFor(ctx) {
   return planned(ctx).map((x) => ({ key: x.key, name: x.name, lines: (WORK[x.key] || []).concat(detailFor(ctx, x.key)) }));
@@ -209,8 +213,8 @@ export default {
   id: ID,
   nav: "Next steps",
   title: "The road to launch.",
-  lede: "Walk this top to bottom to close the call: book the launch, show the week ahead, " +
-    "what we're building and what we need from them.",
+  lede: "Walk this top to bottom to close the call: book the launch, show the week ahead " +
+    "and what we need from them.",
   skippable: false,
   notePrompt: "Anything they asked for before launch, or anything to put in the follow-up email.",
 
@@ -225,7 +229,7 @@ export default {
       sectionHeadFor(this, ctx) +
       launchCard(ctx) +
       journeyCard(ctx) +
-      workCard(ctx) +
+      (SHOW_WORK ? workCard(ctx) : "") +
       homeworkCard(ctx) +
       closer(ctx)
     );
@@ -260,7 +264,7 @@ export default {
     const put = (k, val) => { if (filled(val)) rows.push([k, val]); };
 
     put("Launch call", launchText(s));
-    for (const w of workFor(ctx)) put(w.name, w.lines.join(" "));
+    if (SHOW_WORK) for (const w of workFor(ctx)) put(w.name, w.lines.join(" "));
 
     const hw = homework(ctx);
     const all = hw.tasks.concat(hw.asks);
