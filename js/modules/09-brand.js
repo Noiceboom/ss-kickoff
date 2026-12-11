@@ -92,6 +92,12 @@ export default {
             help: "Held on this machine so it isn't lost before the call ends. It does not travel with the share link — download it and file it properly.",
           }) +
         "</div>" +
+        '<div class="fields one" style="margin-top:18px">' +
+          field(ID, "logoLink", "Link to the logo files", v("logoLink"), {
+            placeholder: "https://drive.google.com/…",
+            help: "Google Drive, Dropbox, wherever the originals live. Unlike an upload, a link travels with the share link.",
+          }) +
+        "</div>" +
       "</div>" +
 
       '<div class="card">' +
@@ -117,6 +123,12 @@ export default {
           }) +
           field(ID, "fonts", "Fonts they use", v("fonts"), {
             placeholder: "Whatever the sign shop used",
+          }) +
+        "</div>" +
+        '<div class="fields one" style="margin-top:18px">' +
+          field(ID, "guideLink", "Link to the brand guide", v("guideLink"), {
+            placeholder: "https://drive.google.com/…",
+            help: "A Drive folder or PDF link. Truck wrap proofs and sign files count too.",
           }) +
         "</div>" +
       "</div>" +
@@ -157,6 +169,12 @@ export default {
         '<div class="fields scales" style="margin-top:26px">' +
           TONE.map((t) => scale(ID, "tone_" + t.key, t.label, s["tone_" + t.key], t.left, t.right, { help: t.help })).join("") +
         "</div>" +
+        '<div class="fields one" style="margin-top:18px">' +
+          field(ID, "toneLink", "Link to examples of the voice", v("toneLink"), {
+            placeholder: "https://drive.google.com/…",
+            help: "Ads, mailers or a competitor's site they like the sound of.",
+          }) +
+        "</div>" +
       "</div>" +
 
       '<div class="card">' +
@@ -175,6 +193,12 @@ export default {
           field(ID, "howTheyDescribe", "How they describe themselves in one line", v("howTheyDescribe"), {
             placeholder: "We're the guys who actually answer the phone.",
             help: "Say it back to them at the end of the call. If they wince, it's wrong.",
+          }) +
+        "</div>" +
+        '<div class="fields one" style="margin-top:18px">' +
+          field(ID, "wordsLink", "Link to copy they like", v("wordsLink"), {
+            placeholder: "https://drive.google.com/…",
+            help: "Old ads, a script the office reads from, reviews they love. Anything in their own words.",
           }) +
         "</div>" +
       "</div>"
@@ -197,10 +221,12 @@ export default {
 
     put("Logo", label(LOGO, s.logoStatus));
     put("Logo file", s.logoFile ? s.logoFile.name + " (" + humanSize(s.logoFile.size) + ")" : "");
+    put("Logo link", s.logoLink);
     put("Brand guide", label(GUIDE, s.guideStatus));
     put("Guide file", s.guideFile ? s.guideFile.name + " (" + humanSize(s.guideFile.size) + ")" : "");
     put("Colors", s.colors);
     put("Fonts", s.fonts);
+    put("Brand guide link", s.guideLink);
     put("Photography", label(PHOTOS, s.photoStatus));
     put("Where the photos are", s.photoWhere);
     put("Photo link", s.photoLink);
@@ -219,9 +245,11 @@ export default {
     put("Says", s.sayThis);
     put("Never says", s.neverSay);
     put("In their words", s.howTheyDescribe);
+    put("Voice examples link", s.toneLink);
+    put("Copy they like link", s.wordsLink);
 
     const open = [];
-    if (s.logoStatus === "raster" && !s.logoFile) {
+    if (s.logoStatus === "raster" && !s.logoFile && !filled(s.logoLink)) {
       open.push({ what: "Logo", detail: "Raster only and nothing uploaded — we'll need the original before anything goes to print",
         ask: "Send us the original logo file if you can find it — .ai, .eps or .svg." });
     }

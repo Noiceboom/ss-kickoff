@@ -2629,6 +2629,26 @@ for (const m of MODULES) {
     }
   }
 
+  // b100: every Brand section has its own link field, and links reach the readout
+  {
+    const br = kick("brand");
+    for (const k of ["logoLink", "guideLink", "photoLink", "toneLink", "wordsLink"]) {
+      if (!br.keys.has(k)) fail(`kickoff/brand has no "${k}" field`);
+    }
+    const bst = S.fresh();
+    bst.m.brand = { logoStatus: "raster", logoLink: "https://drive.google.com/logo", guideLink: "https://drive.google.com/guide",
+      toneLink: "https://example.com/ads", wordsLink: "https://example.com/copy" };
+    const bmod = MODULES.find((m) => m.id === "brand");
+    const bsum = bmod.summary(ctxFor(bfp, bst));
+    const flat = JSON.stringify(bsum.rows);
+    for (const u of ["drive.google.com/logo", "drive.google.com/guide", "example.com/ads", "example.com/copy"]) {
+      if (flat.indexOf(u) < 0) fail(`brand readout dropped the link ${u}`);
+    }
+    if (bsum.open.some((o) => o.what === "Logo" && /Raster only/.test(o.detail))) {
+      fail("brand still asks for the original logo when a link to it was given");
+    }
+  }
+
   // b99: competitors and "what they've learned the hard way" are off the kickoff
   if (MODULES.some((m) => m.id === "competitors")) fail("competitors is back on the kickoff");
   if (!DISCOVERY.some((m) => m.id === "competitors")) fail("the sales call lost its competitors screen");
