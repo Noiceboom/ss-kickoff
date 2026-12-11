@@ -398,20 +398,6 @@ export default {
             help: t("capacity"),
           }) +
         "</div>" +
-        '<div class="fields two" style="margin-top:22px">' +
-          field(ID, "capacityBlock", "What breaks first?", v("capacityBlock"), {
-            type: "select",
-            options: CONSTRAINTS.map((o) => (o.value === "nothing"
-              ? { value: o.value, label: CONSTRAINTS_BY_MODE[ctx.mode] || CONSTRAINTS_BY_MODE.kickoff }
-              : o)),
-            help: t("capacityBlock"),
-          }) +
-          field(ID, "win90", "What does winning look like in 90 days?", v("win90"), {
-            type: "longtext", wide: true,
-            placeholder: "Phone ringing enough that I stop worrying about January.",
-            help: t("win90"),
-          }) +
-        "</div>" +
       "</div>"
     );
   },

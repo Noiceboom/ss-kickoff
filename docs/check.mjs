@@ -324,8 +324,6 @@ const UNSAFE_FOR_A_PROSPECT = [
   "a precise dodge",
   "then regrets in month two",
   "Today, with the crew they have",
-  "this is what gives",
-  "In their words. This line ends up in the recap",
   "Where they are today",
   "Where they want to be",
   "What they can actually absorb",
@@ -2560,7 +2558,7 @@ for (const m of MODULES) {
     if (!go.keys.has(k)) fail(`kickoff/goals is missing "${k}"`);
   }
   // b96/b97: the marketing spend and "What matters most" cards are gone from the kickoff
-  for (const k of ["budget", "adSpend", "budgetFlex", "priority", "goodLead"]) {
+  for (const k of ["budget", "adSpend", "budgetFlex", "priority", "goodLead", "capacityBlock", "win90"]) {
     if (go.keys.has(k)) fail(`kickoff/goals still asks "${k}"`);
   }
   // Today is the whole funnel in one card, and the goals card follows it
