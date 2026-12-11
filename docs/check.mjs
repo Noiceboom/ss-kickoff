@@ -2636,6 +2636,7 @@ for (const m of MODULES) {
     const fresh = adsMod.render(ctxFor(bfp, S.fresh()));
     if (fresh.indexOf("budgetGads") < 0 || fresh.indexOf("budgetLsa") < 0) fail("Ads is missing the Google Ads or LSA budget");
     if (fresh.indexOf("budgetMeta") > -1) fail("Ads shows Meta when Meta is not in the plan");
+    if (fresh.indexOf('data-f="ads|leadsTo"') > -1) fail("Ads still asks where leads should go");
     for (const k of ["gadsPhone", "lsaPhone"]) {
       if (fresh.indexOf('data-f="ads|' + k + '"') < 0) fail(`Ads has no "${k}" field`);
     }

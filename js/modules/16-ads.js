@@ -122,10 +122,6 @@ export default {
           placeholder: "No small drain clears, no rentals, nothing past the river",
           help: "These become negative keywords and switched-off LSA job types. Cheaper to ask now than to pay for the clicks.",
         }) +
-        field(ID, "leadsTo", "Where should leads go?", v("leadsTo"), {
-          placeholder: "Calls to the office line, form leads texted to Mike and emailed to the office",
-          help: "Who gets the call, the text and the email the moment a lead comes in.",
-        }) +
       "</div>" +
       chipGroup(ID, "crm", "What do they book jobs in?", s.crm, CRM, {
         help: "We send booked jobs back to Google from here so the ads learn which leads turn into money.",
