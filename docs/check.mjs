@@ -2636,15 +2636,19 @@ for (const m of MODULES) {
     const fresh = adsMod.render(ctxFor(bfp, S.fresh()));
     if (fresh.indexOf("budgetGads") < 0 || fresh.indexOf("budgetLsa") < 0) fail("Ads is missing the Google Ads or LSA budget");
     if (fresh.indexOf("budgetMeta") > -1) fail("Ads shows Meta when Meta is not in the plan");
+    for (const k of ["gadsPhone", "lsaPhone"]) {
+      if (fresh.indexOf('data-f="ads|' + k + '"') < 0) fail(`Ads has no "${k}" field`);
+    }
     const withMeta = S.fresh();
     withMeta.m.intro = { svc_meta: "in", svc_gads: "out" };
     const html = adsMod.render(ctxFor(bfp, withMeta));
     if (html.indexOf("budgetMeta") < 0) fail("Ads hid Meta after it was switched on");
     if (html.indexOf("budgetGads") > -1) fail("Ads still shows Google Ads after it was switched off");
     const paid = S.fresh();
-    paid.m.ads = { budgetGads: "4000", budgetLsa: "2000" };
+    paid.m.ads = { budgetGads: "4000", budgetLsa: "2000", gadsPhone: "(555) 555-0101", lsaPhone: "(555) 555-0102" };
     const sum = adsMod.summary(ctxFor(bfp, paid));
     if (!JSON.stringify(sum.rows).includes("$6,000")) fail("Ads readout did not total the budgets");
+    if (!JSON.stringify(sum.rows).includes("555-0101") || !JSON.stringify(sum.rows).includes("555-0102")) fail("Ads readout dropped a phone number");
     if (!sum.table || sum.table.body.length !== 2) fail("Ads readout lost the per-channel budget table");
   }
 

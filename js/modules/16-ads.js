@@ -137,6 +137,12 @@ export default {
           ...BUDGET, help: "Ad spend paid to Google, not our fee.",
         }) +
       "</div>" +
+      '<div class="fields two" style="margin-top:4px">' +
+        field(ID, "gadsPhone", "Phone number for Google Ads", v("gadsPhone"), {
+          type: "phone", placeholder: "(555) 555-0123",
+          help: "The line that should ring when someone calls from an ad. We put a tracking number in front of it.",
+        }) +
+      "</div>" +
       chipGroup(ID, "gadsLeads", "Calls only, or forms too?", s.gadsLeads, GADS_LEADS, {
         help: "Forms bring more leads; some owners only want the phone to ring.",
       }) +
@@ -148,6 +154,12 @@ export default {
       '<div class="fields sliders" style="margin-top:22px">' +
         slider(ID, "budgetLsa", "Monthly budget", v("budgetLsa"), {
           ...BUDGET, start: 1500, help: "Paid per lead to Google. Google sets this weekly; we'll split it.",
+        }) +
+      "</div>" +
+      '<div class="fields two" style="margin-top:4px">' +
+        field(ID, "lsaPhone", "Phone number for LSA", v("lsaPhone"), {
+          type: "phone", placeholder: "(555) 555-0123",
+          help: "The line LSA calls ring through to. Google gives each LSA profile its own forwarding number.",
         }) +
       "</div>" +
       chipGroup(ID, "lsaProfile", "Do they already have an LSA profile?", s.lsaProfile, LSA_PROFILE, {
@@ -209,8 +221,10 @@ export default {
     put("Jobs or areas to avoid", s.avoid);
     put("Leads go to", s.leadsTo);
     put("Books jobs in", label(CRM, s.crm));
+    put("Google Ads phone", s.gadsPhone);
     put("Google Ads leads", label(GADS_LEADS, s.gadsLeads));
     put("Google Ads run", label(GADS_HOURS, s.gadsHours));
+    put("LSA phone", s.lsaPhone);
     put("LSA profile", label(LSA_PROFILE, s.lsaProfile));
     put("License and insurance", label(LSA_DOCS, s.lsaDocs));
     put("Background checks", s.lsaChecks);
