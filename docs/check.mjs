@@ -3621,6 +3621,13 @@ for (const m of MODULES) {
   const named = S.fresh(); S.setField(named, "company", "businessName", "Benjamin Franklin Plumbing");
   const accN = MODULES.find((m) => m.id === "access").render({ ...ctxFor(bfp, named), num: "01" });
   if (accN.indexOf('data-copy="ppc+benjaminfranklinplumbing@servicescalers.com"') === -1) fail("the Access page has no copyable PPC email");
+  for (const f of ["index.html", "discovery/index.html"]) {
+    const h = readFileSync(new URL("../" + f, import.meta.url), "utf8");
+    for (const icon of ["favicon.svg", "favicon-32.png", "apple-touch-icon.png"]) {
+      if (h.indexOf("assets/" + icon) === -1) fail(f + " does not link " + icon);
+      if (!existsSync(new URL("../assets/" + icon, import.meta.url))) fail("assets/" + icon + " is missing");
+    }
+  }
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   if (!/function takesNote\(m\) \{ return false; \}/.test(app)) fail("screens still draw their own note box");
 }
