@@ -124,8 +124,8 @@ function card(a, value, note) {
   return (
     '<div class="item acc">' +
       "<h3>" + esc(a.label) + "</h3>" +
-      '<div style="font-size:13px;color:var(--muted);margin-top:6px;line-height:1.45">' + esc(a.note) + "</div>" +
-      '<div style="margin-top:14px">' + statusPicker(ID, "status_" + a.key, value, PICK) + "</div>" +
+      '<div class="accdesc">' + esc(a.note) + "</div>" +
+      '<div class="accpick">' + statusPicker(ID, "status_" + a.key, value, PICK) + "</div>" +
       '<div class="accnote">' +
         field(ID, "note_" + a.key, "Notes", note, { placeholder: "Who has it, what's in the way…" }) +
       "</div>" +
