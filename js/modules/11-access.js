@@ -18,7 +18,7 @@
 // Same rules as every other module: pure render, no listeners, no writes.
 
 import {
-  esc, sectionHead, skipRow, field, rowGroup, statusPicker, chipGroup, warnBox,
+  esc, sectionHead, skipRow, field, rowGroup, statusPicker, chipGroup,
   STATUSES, ICON, filled,
 } from "../ui.js";
 import { isSkipped, slot, getRows } from "../state.js";
@@ -147,15 +147,6 @@ export default {
 
     return (
       sectionHead(ctx.num, this.title, this.lede) +
-
-      warnBox(
-        "<strong>No credentials in this document.</strong> Never type a password, API key, " +
-        "token or recovery code into any box on this page — the whole kickoff can be shared " +
-        "as a link. This screen records <em>whether access was granted</em>, and nothing " +
-        "else. If a client starts reading a login out loud, stop them and send them the " +
-        "Leadsie link instead.",
-        ICON.lock
-      ) +
 
       skipRow(ID, isSkipped(ctx.state, ID)) +
 

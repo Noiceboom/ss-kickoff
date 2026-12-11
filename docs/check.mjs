@@ -3603,6 +3603,8 @@ for (const m of MODULES) {
   if (p2 && p2.indexOf("Meta") > -1 && p2.indexOf("paid campaigns") > -1 && /paid campaigns:[^"]*Meta/.test(p2)) fail("the plan lists Meta when it is out");
   if (p2 && p2.indexOf("SEO campaigns") > -1) fail("the plan still promises SEO campaigns with SEO out");
 
+  const acc = MODULES.find((m) => m.id === "access").render({ ...ctxFor(bfp, S.fresh()), num: "01" });
+  if (acc.indexOf("No credentials in this document") > -1) fail("the Access page still has the no-credentials box");
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   if (!/function takesNote\(m\) \{ return false; \}/.test(app)) fail("screens still draw their own note box");
 }
