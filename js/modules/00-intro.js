@@ -79,8 +79,9 @@ export function toggleOffer(state, what, key) {
 // nothing at all about "the order we build them in", which presumes a
 // build nobody has agreed to.
 
-// The sales call's line under its headline. The kickoff hero is the
-// headline alone (b87), so this has no kickoff wording.
+// The line under each headline. The kickoff's (b92) says what the call is
+// for: everything we need to start winning, gathered in one go.
+const KICKOFF_LEDE = "Today's mission: gather all the data, access and information we need to run up the score and fill your board. Everything we get on this call is one less thing standing between you and launch.";
 const DISCOVERY_LEDE = "through the whole picture: where the business is now, where you want it to get to, who you're up against, and which services and areas actually matter. Nothing here is required — anything we don't get to, we just don't get to.";
 
 export const COPY = {
@@ -174,7 +175,7 @@ export default {
     // nothing is drawn there.
     const team = modules.filter((m) => m.embedIn === ID).map((m) => m.render({ ...ctx, embedded: true })).join("");
 
-    const lede = ctx.mode === DISCOVERY ? "We're running " + who + " " + DISCOVERY_LEDE : "";
+    const lede = ctx.mode === DISCOVERY ? "We're running " + who + " " + DISCOVERY_LEDE : esc(KICKOFF_LEDE);
 
     return (
       '<div class="khero">' +
