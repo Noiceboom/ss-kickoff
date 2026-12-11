@@ -1082,3 +1082,17 @@ span.nt-pg{cursor:default}
 .adxc:hover{border-color:var(--char)}
 .adxc.out{background:transparent;color:var(--muted);text-decoration:line-through;border-style:dashed}
 .adxc .lp{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--orange);text-decoration:none}
+
+/* b108: Ads chips in colour — in the ads reads orange, left out reads muted */
+.adxc.in{background:var(--soft-orange);border-color:#f3b79f;color:var(--char)}
+.adxc.in .ic{color:var(--orange);font-weight:700}
+.adxc.in.md{background:#fbd5c3;border-color:#f0a284}
+.adxc.in.hi{background:var(--orange);border-color:var(--orange);color:#fff}
+.adxc.in.hi .ic{color:#fff}
+.adxc.in:hover{border-color:var(--orange-h)}
+.adxc.out{text-decoration:none;background:#f1ede4;border-color:#d9d2c3;color:#8b8579}
+.adxc.out .nm{text-decoration:line-through;text-decoration-color:#c0392b}
+.adxc.out .ic{color:#c0392b;font-weight:700}
+.adxc .lp{background:#fff;border-radius:999px;padding:1px 6px;border:1px solid #f3b79f}
+.adxlegend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.adxlegend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}

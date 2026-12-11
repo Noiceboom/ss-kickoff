@@ -268,8 +268,11 @@ function exclusions(ctx) {
       '<div class="adx">' +
         list.map((it) => {
           const on = inAds(s, kind, it);
-          return '<button class="adxc' + (on ? "" : " out") + '" data-act="ads|x_' + kind + "_" + (on ? "out" : "in") + "_" + esc(it.id) + '" aria-pressed="' + on + '">' +
-            esc(it.name) + (it.prio === "low" ? '<span class="lp">low</span>' : "") + "</button>";
+          const tier = it.prio === "high" ? " hi" : it.prio === "med" ? " md" : "";
+          return '<button class="adxc' + (on ? " in" + tier : " out") + '" data-act="ads|x_' + kind + "_" + (on ? "out" : "in") + "_" + esc(it.id) + '" aria-pressed="' + on + '"' +
+            ' title="' + (on ? "In the ads. Click to leave out" : "Left out of the ads. Click to put back") + '">' +
+            '<span class="ic">' + (on ? "&#10003;" : "&times;") + '</span><span class="nm">' + esc(it.name) + "</span>" +
+            (it.prio === "low" ? '<span class="lp">low</span>' : "") + "</button>";
         }).join("") +
       "</div>"
     );
@@ -278,6 +281,12 @@ function exclusions(ctx) {
     '<div class="f wide" style="margin-top:8px">' +
       "<label>Jobs or areas they don't want in ads</label>" +
       '<div class="help" style="margin-top:2px">Everything from the Services and Cities pages. Low priority starts out of the ads; click any one to flip it.</div>' +
+      '<div class="adxlegend">' +
+        '<span><i style="background:var(--orange)"></i>High priority</span>' +
+        '<span><i style="background:#fbd5c3"></i>Medium</span>' +
+        '<span><i style="background:var(--soft-orange);border:1px solid #f3b79f"></i>Unranked</span>' +
+        '<span><i style="background:#f1ede4;border:1px dashed #d9d2c3"></i>Left out</span>' +
+      "</div>" +
       group("s", p.s, "Services", "Tick services on the Services page and they show up here.") +
       group("c", p.c, "Cities", "Add cities on the Cities page and they show up here.") +
     "</div>"
