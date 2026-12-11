@@ -2628,6 +2628,29 @@ for (const m of MODULES) {
     }
   }
 
+  // b110: the Website page, after Ads, only when Website is in the plan
+  {
+    const ids = MODULES.map((m) => m.id);
+    if (ids.indexOf("website") !== ids.indexOf("ads") + 1) fail("Website is not straight after Ads");
+    if (DISCOVERY.some((m) => m.id === "website")) fail("the Website page is on the sales call");
+    const web = MODULES.find((m) => m.id === "website");
+    const on = web.render(ctxFor(bfp, S.fresh()));
+    for (const k of ['data-chip="website|platform|wordpress"', 'data-chip="website|owns|agency"', 'data-f="website|keep"',
+      'data-f="website|change"', 'data-chip="website|tools|chat"', 'data-f="website|embeds"',
+      'data-chip="website|pages|careers"', 'data-f="website|badges"', 'data-chip="website|spanish|later"']) {
+      if (on.indexOf(k) < 0) fail(`Website is missing ${k}`);
+    }
+    if (on.indexOf('data-f="website|tool_chat"') > -1) fail("Website asks which chat tool before chat is picked");
+    const off = S.fresh(); off.m.intro = { svc_web: "out" };
+    if (web.render(ctxFor(bfp, off)).indexOf("data-chip=") > -1) fail("Website shows its questions with Website out of the plan");
+    const w = S.fresh(); w.m.website = { tools: ["chat", "booking"], tool_chat: "Podium", owns: "agency" };
+    if (web.render(ctxFor(bfp, w)).indexOf('data-f="website|tool_chat"') < 0) fail("picking chat did not open its 'which one' box");
+    const sum = web.summary(ctxFor(bfp, w));
+    if (!sum.table || !JSON.stringify(sum.table.body).includes("Podium")) fail("the Website readout lost the named chat tool");
+    if (!sum.open.some((o) => o.what === "Website ownership")) fail("no open item when the web company owns the site");
+    if (!sum.open.some((o) => o.what === "Website tools" && /Online booking/.test(o.detail))) fail("no open item for an unnamed tool");
+  }
+
   // b109: Services asks about pricing on the kickoff, not on the sales call
   {
     const svc = MODULES.find((m) => m.id === "services");
